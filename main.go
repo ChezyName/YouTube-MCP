@@ -25,7 +25,7 @@ func init() {
 
 func main() {
 	//return version upon `./YouTube-MCP -v`
-	if len(os.Args) > 1 && os.Args[1] == "-v" {
+	if len(os.Args) > 1 && (os.Args[1] == "-v" || os.Args[1] == "-version") {
 		fmt.Println(Version)
 		os.Exit(0)
 	}
@@ -38,7 +38,7 @@ func main() {
 		WebsiteURL: "https://github.com/ChezyName/YouTube-MCP",
 	}, nil)
 
-	youtubemcp.AddTools(server)
+	youtubemcp.AddTools(server, Version)
 
 	// Run the server over stdin/stdout, until the client disconnects.
 	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {

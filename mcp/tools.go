@@ -26,7 +26,11 @@ func SchemaFromStruct(v any) map[string]interface{} {
 	return m
 }
 
-func AddTools(server *mcp.Server) {
+var version = "UNKNOWN" // copied from main
+
+func AddTools(server *mcp.Server, ver string) {
+	version = ver //copy MCP version
+
 	//Video Stats
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "all_videos",
@@ -151,5 +155,6 @@ func ProgramCheck(ctx context.Context, req *mcp.CallToolRequest, input interface
 		IsAuthenticatedData:      youtube.APICheck(),
 		ChannelHandle:            config.GetConfig().ChannelHandle,
 		CompetitorsEnabled:       config.GetConfig().Competitors,
+		Version:                  version,
 	}, nil
 }
