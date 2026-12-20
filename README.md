@@ -140,8 +140,8 @@ There will always be some prompts the AI cannot fulfil, but for what this tool i
 | `search_video` | 🌐 Public  | Searches for videos given a query (supports basic or detailed view). | Array of Basic or Detailed Video Data |
 | `channel_by_id` | 🌐 Public | Gets public information for a channel given the channels handle IE: `@MrBeast`. | Name, Handle, Banner, Icon, Description |
 | `my_channel` | 🌐 Public | Gets public information for a user's (self) channel. | Name, Handle, Banner, Icon, Description |
-| `get_channel_analytics`| 🔒 Private | Gets channel analytics for a date range (defaults to 30 days). | Views, Watch time, AVD, Subscriber growth, Demographics, Traffic sources, Daily breakdown |
-| `get_video_analytics`  | 🔒 Private | Gets video-specific analytics for a date range (defaults to last 30 days). | Views, Watch time, AVD, Engagement, Traffic sources, Geography, Devices, Daily breakdown, Retention Graph |
+| `get_channel_analytics`| 🔒 Private | Gets channel analytics for a date range (defaults to 30 days). | Views, Engaged views, Watch time, AVD, Engagement, Cards, Playlists, Subscriber growth, Demographics, Traffic sources, Playback locations, Content types, Daily breakdown |
+| `get_video_analytics`  | 🔒 Private | Gets video-specific analytics for a date range (defaults to last 30 days). | Views, Engaged views, Watch time, AVD, Engagement, Cards, Playlists, Subscriber growth, Demographics, Traffic sources, Playback locations, Content types, Geography, Devices, Daily breakdown, Retention Graph, Drop points |
 
 ---
 <p align="center">

@@ -104,13 +104,16 @@ func GetChannelAnalytics(startDate string, endDate string) (ChannelAnalyticsResp
 
 	// Overview
 	if res, err := fetchChannelMetrics(
-		"views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage", ""); err == nil && len(res.Rows) > 0 {
+		"views,engagedViews,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,redViews,estimatedRedMinutesWatched", ""); err == nil && len(res.Rows) > 0 {
 		row := res.Rows[0]
 		analytics.Overview = OverviewStats{
-			Views:          row[0].(float64),
-			WatchTimeHours: row[1].(float64) / 60,
-			AVD:            row[2].(float64),
-			AVP:            row[3].(float64),
+			Views:             row[0].(float64),
+			EngagedViews:      row[1].(float64),
+			WatchTimeHours:    row[2].(float64) / 60,
+			AVD:               row[3].(float64),
+			AVP:               row[4].(float64),
+			PremiumViews:      row[5].(float64),
+			PremiumWatchHours: row[6].(float64) / 60,
 		}
 	} else {
 		return ChannelAnalyticsResponse{}, err
@@ -215,6 +218,66 @@ func GetChannelAnalytics(startDate string, endDate string) (ChannelAnalyticsResp
 		analytics.DailyBreakdown = toRows(res)
 	} else {
 		return ChannelAnalyticsResponse{}, err
+	}
+
+	// Engagement overview
+	if res, err := fetchChannelMetrics(
+		"likes,comments,shares,subscribersGained,subscribersLost", ""); err == nil && len(res.Rows) > 0 {
+		row := res.Rows[0]
+		channelDislikes, err := fetchChannelDislikes()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "[RYD ERROR] Could not fetch channel dislikes: %v\n", err)
+		}
+		analytics.Engagement = EngagementStats{
+			Likes:           row[0].(float64),
+			Dislikes:        float64(channelDislikes),
+			Comments:        row[1].(float64),
+			Shares:          row[2].(float64),
+			Subscribers:     row[3].(float64),
+			SubscribersLost: row[4].(float64),
+		}
+	}
+
+	// Cards and card teasers
+	if res, err := fetchChannelMetrics(
+		"cardImpressions,cardClicks,cardClickRate,cardTeaserImpressions,cardTeaserClicks,cardTeaserClickRate", ""); err == nil && len(res.Rows) > 0 {
+		row := res.Rows[0]
+		analytics.Cards = CardStats{
+			Impressions:       row[0].(float64),
+			Clicks:            row[1].(float64),
+			ClickRate:         row[2].(float64),
+			TeaserImpressions: row[3].(float64),
+			TeaserClicks:      row[4].(float64),
+			TeaserClickRate:   row[5].(float64),
+		}
+	}
+
+	// Playlist adds / removes
+	if res, err := fetchChannelMetrics(
+		"videosAddedToPlaylists,videosRemovedFromPlaylists", ""); err == nil && len(res.Rows) > 0 {
+		row := res.Rows[0]
+		analytics.Playlists = PlaylistStats{
+			Added:   row[0].(float64),
+			Removed: row[1].(float64),
+		}
+	}
+
+	// Playback locations
+	if res, err := fetchChannelMetrics(
+		"views,estimatedMinutesWatched", "insightPlaybackLocationType"); err == nil {
+		analytics.PlaybackLocations = toRows(res)
+	}
+
+	// Subscribed vs unsubscribed viewers
+	if res, err := fetchChannelMetrics(
+		"views,estimatedMinutesWatched", "subscribedStatus"); err == nil {
+		analytics.SubscribedStatus = toRows(res)
+	}
+
+	// Creator content type (Shorts / longform / live)
+	if res, err := fetchChannelMetrics(
+		"views,estimatedMinutesWatched", "creatorContentType"); err == nil {
+		analytics.ContentTypes = toRows(res)
 	}
 
 	return analytics, nil

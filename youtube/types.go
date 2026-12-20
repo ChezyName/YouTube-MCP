@@ -62,18 +62,36 @@ type DateRange struct {
 }
 
 type OverviewStats struct {
-	Views          float64 `json:"views" jsonschema:"Video views"`
-	WatchTimeHours float64 `json:"watch_time_hours" jsonschema:"Video watch time in hours"`
-	AVD            float64 `json:"avg_view_duration_seconds" jsonschema:"Video average view duration"`
-	AVP            float64 `json:"avg_view_percentage" jsonschema:"Video average view percentage"`
+	Views             float64 `json:"views" jsonschema:"Video views"`
+	EngagedViews      float64 `json:"engaged_views" jsonschema:"Views that passed the first frame / engaged views"`
+	WatchTimeHours    float64 `json:"watch_time_hours" jsonschema:"Video watch time in hours"`
+	AVD               float64 `json:"avg_view_duration_seconds" jsonschema:"Video average view duration"`
+	AVP               float64 `json:"avg_view_percentage" jsonschema:"Video average view percentage"`
+	PremiumViews      float64 `json:"premium_views" jsonschema:"Views from YouTube Premium members"`
+	PremiumWatchHours float64 `json:"premium_watch_time_hours" jsonschema:"Watch time in hours from YouTube Premium members"`
 }
 
 type EngagementStats struct {
-	Likes       float64 `json:"likes" jsonschema:"Video likes"`
-	Dislikes    float64 `json:"dislikes" jsonschema:"Video dislikes (return YouTube Dislikes)"`
-	Comments    float64 `json:"comments" jsonschema:"Number of Video Comments"`
-	Shares      float64 `json:"shares" jsonschema:"Number of Video Shares"`
-	Subscribers float64 `json:"subscribers_gained" jsonschema:"Number of Subscribers Gained on this Video"`
+	Likes           float64 `json:"likes" jsonschema:"Video likes"`
+	Dislikes        float64 `json:"dislikes" jsonschema:"Dislikes from Return YouTube Dislike (per-video for video stats; lifetime total across all uploads for channel stats)"`
+	Comments        float64 `json:"comments" jsonschema:"Number of Video Comments"`
+	Shares          float64 `json:"shares" jsonschema:"Number of Video Shares"`
+	Subscribers     float64 `json:"subscribers_gained" jsonschema:"Number of Subscribers Gained on this Video"`
+	SubscribersLost float64 `json:"subscribers_lost" jsonschema:"Number of Subscribers Lost on this Video"`
+}
+
+type CardStats struct {
+	Impressions       float64 `json:"impressions" jsonschema:"Number of card impressions"`
+	Clicks            float64 `json:"clicks" jsonschema:"Number of card clicks"`
+	ClickRate         float64 `json:"click_rate" jsonschema:"Card click-through rate"`
+	TeaserImpressions float64 `json:"teaser_impressions" jsonschema:"Number of card teaser impressions"`
+	TeaserClicks      float64 `json:"teaser_clicks" jsonschema:"Number of card teaser clicks"`
+	TeaserClickRate   float64 `json:"teaser_click_rate" jsonschema:"Card teaser click-through rate"`
+}
+
+type PlaylistStats struct {
+	Added   float64 `json:"added_to_playlists" jsonschema:"Number of times the video was added to playlists"`
+	Removed float64 `json:"removed_from_playlists" jsonschema:"Number of times the video was removed from playlists"`
 }
 
 type RowData struct {
@@ -82,16 +100,25 @@ type RowData struct {
 }
 
 type AnalyticsResponse struct {
-	VideoID        string          `json:"video_id" jsonschema:"The ID of the video"`
-	DateRange      DateRange       `json:"date_range" jsonschema:"Base stats such as views, watch time, AVD and AVP"`
-	Overview       OverviewStats   `json:"overview" jsonschema:"Base stats such as views, watch time, AVD and AVP"`
-	Engagement     EngagementStats `json:"engagement" jsonschema:"Engagement stats for the video"`
-	TrafficSources []RowData       `json:"traffic_sources" jsonschema:"Where users are seeing the video"`
-	Retention      []RowData       `json:"retention" jsonschema:"The retention graph"`
-	Geography      []RowData       `json:"geography" jsonschema:"Where users are watching the videos"`
-	DeviceTypes    []RowData       `json:"device_types" jsonschema:"The devices users are watching the video on"`
-	DailyBreakdown []RowData       `json:"daily_breakdown" jsonschema:"Daily stats"`
-	Type           VideoType       `json:"content_type" jsonschema:"weather the content is longform or shortform"`
+	VideoID           string          `json:"video_id" jsonschema:"The ID of the video"`
+	DateRange         DateRange       `json:"date_range" jsonschema:"Base stats such as views, watch time, AVD and AVP"`
+	Overview          OverviewStats   `json:"overview" jsonschema:"Base stats such as views, watch time, AVD and AVP"`
+	Engagement        EngagementStats `json:"engagement" jsonschema:"Engagement stats for the video"`
+	Cards             CardStats       `json:"cards" jsonschema:"Card and card teaser performance"`
+	Playlists         PlaylistStats   `json:"playlists" jsonschema:"Playlist add/remove stats"`
+	SubscriberGrowth  []RowData       `json:"subscriber_growth" jsonschema:"Daily subscriber gained/lost for this video"`
+	TrafficSources    []RowData       `json:"traffic_sources" jsonschema:"Where users are seeing the video"`
+	PlaybackLocations []RowData       `json:"playback_locations" jsonschema:"Where playback occurred (WATCH, SHORTS_FEED, BROWSE, SEARCH, etc.)"`
+	SubscribedStatus  []RowData       `json:"subscribed_status" jsonschema:"Views split by SUBSCRIBED vs UNSUBSCRIBED viewers"`
+	ContentTypes      []RowData       `json:"content_types" jsonschema:"Views split by creator content type (SHORTS, VIDEO_ON_DEMAND, LIVE_STREAM)"`
+	Retention         []RowData       `json:"retention" jsonschema:"The retention graph"`
+	DropPoints        []RowData       `json:"drop_points" jsonschema:"Audience drop points by elapsed video time ratio"`
+	Geography         []RowData       `json:"geography" jsonschema:"Where users are watching the videos"`
+	DeviceTypes       []RowData       `json:"device_types" jsonschema:"The devices users are watching the video on"`
+	AgeGroups         []RowData       `json:"age_groups" jsonschema:"The age range of viewers"`
+	Gender            []RowData       `json:"gender" jsonschema:"The gender of viewers"`
+	DailyBreakdown    []RowData       `json:"daily_breakdown" jsonschema:"Daily stats"`
+	Type              VideoType       `json:"content_type" jsonschema:"weather the content is longform or shortform"`
 }
 
 type ChannelStats struct {
@@ -110,17 +137,23 @@ type ChannelStats struct {
 }
 
 type ChannelAnalyticsResponse struct {
-	DateRange        DateRange     `json:"date_range" jsonschema:"Date range for the channel data"`
-	Overview         OverviewStats `json:"overview" jsonschema:"Base stats such as views, watch time, AVD and AVP"`
-	SubscriberGrowth []RowData     `json:"subscriber_growth" jsonschema:"Graph of Subscriber growth"`
-	TopVideosLong    []VideoDetail `json:"top_longform" jsonschema:"Top 10 longform videos"`
-	TopVideosShort   []VideoDetail `json:"top_shortform" jsonschema:"Top 10 shortform videos"`
-	TrafficSources   []RowData     `json:"traffic_sources" jsonschema:"Where users are seeing the video from"`
-	Geography        []RowData     `json:"geography" jsonschema:"Locations of those who watch the video"`
-	DeviceTypes      []RowData     `json:"device_types" jsonschema:"What devices users use"`
-	AgeGroups        []RowData     `json:"age_groups" jsonschema:"The age range of users"`
-	Gender           []RowData     `json:"gender" jsonschema:"The gender of users"`
-	DailyBreakdown   []RowData     `json:"daily_breakdown" jsonschema:"Breakdown of views, subs gained, likes, shares per day"`
+	DateRange         DateRange       `json:"date_range" jsonschema:"Date range for the channel data"`
+	Overview          OverviewStats   `json:"overview" jsonschema:"Base stats such as views, watch time, AVD and AVP"`
+	Engagement        EngagementStats `json:"engagement" jsonschema:"Channel engagement stats"`
+	Cards             CardStats       `json:"cards" jsonschema:"Card and card teaser performance"`
+	Playlists         PlaylistStats   `json:"playlists" jsonschema:"Playlist add/remove stats"`
+	SubscriberGrowth  []RowData       `json:"subscriber_growth" jsonschema:"Graph of Subscriber growth"`
+	TopVideosLong     []VideoDetail   `json:"top_longform" jsonschema:"Top 10 longform videos"`
+	TopVideosShort    []VideoDetail   `json:"top_shortform" jsonschema:"Top 10 shortform videos"`
+	TrafficSources    []RowData       `json:"traffic_sources" jsonschema:"Where users are seeing the video from"`
+	PlaybackLocations []RowData       `json:"playback_locations" jsonschema:"Where playback occurred (WATCH, SHORTS_FEED, BROWSE, SEARCH, etc.)"`
+	SubscribedStatus  []RowData       `json:"subscribed_status" jsonschema:"Views split by SUBSCRIBED vs UNSUBSCRIBED viewers"`
+	ContentTypes      []RowData       `json:"content_types" jsonschema:"Views split by creator content type (SHORTS, VIDEO_ON_DEMAND, LIVE_STREAM)"`
+	Geography         []RowData       `json:"geography" jsonschema:"Locations of those who watch the video"`
+	DeviceTypes       []RowData       `json:"device_types" jsonschema:"What devices users use"`
+	AgeGroups         []RowData       `json:"age_groups" jsonschema:"The age range of users"`
+	Gender            []RowData       `json:"gender" jsonschema:"The gender of users"`
+	DailyBreakdown    []RowData       `json:"daily_breakdown" jsonschema:"Breakdown of views, subs gained, likes, shares per day"`
 }
 
 type Comment struct {
