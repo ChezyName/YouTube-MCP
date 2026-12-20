@@ -77,6 +77,7 @@ var passedAuth = false
 var passedAPI = false
 var passedHandle = false
 var passedCompetitors = false
+var passedWorkspace = false
 
 var SuggestedChannelHandle = ""
 var suggestedChannelHandleOnce sync.Once
@@ -250,7 +251,23 @@ func (m model) advanceSetupWizard() (model, tea.Cmd) {
 		return m, nil
 	}
 
-	// STEP 5: DONE
+	// STEP 5: WORKSPACE
+	cfg = loadConfig()
+	if !passedWorkspace { //only does this once
+		passedWorkspace = true
+		m.configStep = stateWorkspace
+		m.state = append(m.state, "") //spacer
+		m.state = append(m.state, "Would you like to enable Workspace? [y/n]")
+		m.state = append(m.state, "(This feature allows goal tracking and workspace files, type anything to keep current setting)")
+
+		ti := textinput.New()
+		ti.Placeholder = "y/n"
+		ti.Focus()
+		m.textInput = ti
+		return m, nil
+	}
+
+	// STEP 6: DONE
 	m.configStep = stateNone
 	var msg = "All configuration verifications passed successfully!"
 	if m.state[len(m.state)-1] != msg {
