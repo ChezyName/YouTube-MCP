@@ -312,9 +312,22 @@ func (m model) handleInputSubmission() (model, tea.Cmd) {
 		m.textInput.Blur()
 		return m.advanceSetupWizard()
 	case stateWorkspace:
-		if userInput == "y" || userInput == "Y" {
+		switch userInput {
+		case "y", "Y":
 			cfg.Workspace = true
 			saveConfig(*cfg)
+		case "n", "N":
+			cfg.Workspace = false
+			saveConfig(*cfg)
+		case "":
+			// Skip, keep the current config value
+		default:
+			m.state = append(m.state, "Invalid input. Enter y to enable, n to disable, or press Enter to skip.")
+			ti := textinput.New()
+			ti.Placeholder = "y/n"
+			ti.Focus()
+			m.textInput = ti
+			return m, nil
 		}
 
 		m.textInput.Blur()

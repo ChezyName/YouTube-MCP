@@ -258,7 +258,7 @@ func (m model) advanceSetupWizard() (model, tea.Cmd) {
 		m.configStep = stateWorkspace
 		m.state = append(m.state, "") //spacer
 		m.state = append(m.state, "Would you like to enable Workspace? [y/n]")
-		m.state = append(m.state, "(This feature allows goal tracking and workspace files, type anything to keep current setting)")
+		m.state = append(m.state, "(y enables, n disables, press Enter to skip and keep the current setting)")
 
 		ti := textinput.New()
 		ti.Placeholder = "y/n"
