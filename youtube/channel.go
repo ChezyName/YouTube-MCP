@@ -222,19 +222,15 @@ func GetChannelAnalytics(startDate string, endDate string) (ChannelAnalyticsResp
 
 	// Engagement overview
 	if res, err := fetchChannelMetrics(
-		"likes,comments,shares,subscribersGained,subscribersLost", ""); err == nil && len(res.Rows) > 0 {
+		"likes,dislikes,comments,shares,subscribersGained,subscribersLost", ""); err == nil && len(res.Rows) > 0 {
 		row := res.Rows[0]
-		channelDislikes, err := fetchChannelDislikes()
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "[RYD ERROR] Could not fetch channel dislikes: %v\n", err)
-		}
 		analytics.Engagement = EngagementStats{
 			Likes:           row[0].(float64),
-			Dislikes:        float64(channelDislikes),
-			Comments:        row[1].(float64),
-			Shares:          row[2].(float64),
-			Subscribers:     row[3].(float64),
-			SubscribersLost: row[4].(float64),
+			Dislikes:        row[1].(float64),
+			Comments:        row[2].(float64),
+			Shares:          row[3].(float64),
+			Subscribers:     row[4].(float64),
+			SubscribersLost: row[5].(float64),
 		}
 	}
 

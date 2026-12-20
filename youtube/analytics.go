@@ -123,27 +123,20 @@ func GetAnalyticsForVideo(videoID string, startDate string, endDate string) (Ana
 		}
 	})
 
-	// Metrics for other stats. The Analytics API `dislikes` metric returns 0
-	// since YouTube removed public dislike counts, so dislikes come from
-	// Return YouTube Dislike instead.
+	// Metrics for other stats. The private Analytics API returns real dislike
+	// counts for the channel owner, unlike the public Data API.
 	runTask(func() {
 		if res, err := fetchMetrics(svc, videoID, startDate, endDate,
-			"likes,comments,shares,subscribersGained,subscribersLost", ""); err == nil && len(res.Rows) > 0 {
-			var trueDislikes = -1
-			dislikes, err := fetchDislikes(videoID)
-			if err == nil {
-				trueDislikes = dislikes.Dislikes
-			}
-
+			"likes,dislikes,comments,shares,subscribersGained,subscribersLost", ""); err == nil && len(res.Rows) > 0 {
 			row := res.Rows[0]
 			analyticsMutex.Lock()
 			analytics.Engagement = EngagementStats{
 				Likes:           row[0].(float64),
-				Dislikes:        float64(trueDislikes), //-1 for invalid / error
-				Comments:        row[1].(float64),
-				Shares:          row[2].(float64),
-				Subscribers:     row[3].(float64),
-				SubscribersLost: row[4].(float64),
+				Dislikes:        row[1].(float64),
+				Comments:        row[2].(float64),
+				Shares:          row[3].(float64),
+				Subscribers:     row[4].(float64),
+				SubscribersLost: row[5].(float64),
 			}
 			analyticsMutex.Unlock()
 		}

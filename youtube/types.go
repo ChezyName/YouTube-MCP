@@ -73,7 +73,7 @@ type OverviewStats struct {
 
 type EngagementStats struct {
 	Likes           float64 `json:"likes" jsonschema:"Video likes"`
-	Dislikes        float64 `json:"dislikes" jsonschema:"Dislikes from Return YouTube Dislike (per-video for video stats; lifetime total across all uploads for channel stats)"`
+	Dislikes        float64 `json:"dislikes" jsonschema:"Dislikes for the selected date range from the YouTube Analytics API"`
 	Comments        float64 `json:"comments" jsonschema:"Number of Video Comments"`
 	Shares          float64 `json:"shares" jsonschema:"Number of Video Shares"`
 	Subscribers     float64 `json:"subscribers_gained" jsonschema:"Number of Subscribers Gained on this Video"`
