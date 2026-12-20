@@ -4,8 +4,9 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/ChezyName/YouTube-MCP/competitors"
 	"github.com/ChezyName/YouTube-MCP/config"
-	"github.com/ChezyName/YouTube-MCP/tools"
+	"github.com/ChezyName/YouTube-MCP/workspace"
 	"github.com/ChezyName/YouTube-MCP/youtube"
 	"github.com/invopop/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -122,7 +123,7 @@ func AddTools(server *mcp.Server, ver string) {
 	}, ProgramCheck)
 
 	//Competitors - only if config allows it
-	if tools.IsCompetitorsEnabled() {
+	if competitors.IsCompetitorsEnabled() {
 		mcp.AddTool(server, &mcp.Tool{
 			Name:        "competitors_list",
 			Title:       "Get Competitors",
@@ -143,6 +144,11 @@ func AddTools(server *mcp.Server, ver string) {
 			Description: "Removes a Competitor to the list of competitors for the user",
 			InputSchema: SchemaFromStruct(CompetitorRemoveInput{}),
 		}, RemoveCompetitor)
+	}
+
+	//Workspace - only if config allows it
+	if workspace.IsWorkspaceEnabled() {
+		//TODO: Add Workspace Tools
 	}
 }
 

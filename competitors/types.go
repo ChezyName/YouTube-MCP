@@ -1,4 +1,4 @@
-package tools
+package competitors
 
 type Competitor struct {
 	Name string   `json:"name" jsonschema:"The name / handle of the channel"`

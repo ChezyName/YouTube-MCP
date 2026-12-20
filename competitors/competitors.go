@@ -1,4 +1,4 @@
-package tools
+package competitors
 
 import (
 	"encoding/json"

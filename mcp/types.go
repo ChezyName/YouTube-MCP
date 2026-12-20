@@ -1,7 +1,7 @@
 package mcp
 
 import (
-	"github.com/ChezyName/YouTube-MCP/tools"
+	"github.com/ChezyName/YouTube-MCP/competitors"
 	"github.com/ChezyName/YouTube-MCP/youtube"
 )
 
@@ -86,7 +86,7 @@ type MCPCheckResult struct {
 }
 
 type GetCompetitorsListOutput struct {
-	Competitors []tools.Competitor `json:"competitors" jsonschema:"The list of competitors"`
+	Competitors []competitors.Competitor `json:"competitors" jsonschema:"The list of competitors"`
 }
 
 type CompetitorInput struct {
