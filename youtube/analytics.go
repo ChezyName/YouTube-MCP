@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -29,27 +30,37 @@ func fetchMetrics(svc *youtubeAnalytics.Service, videoID, startDate, endDate, me
 	return call.Do()
 }
 
-// turns graph data into rows
+// turns graph data into labeled rows.
+// Column 0 is the dimension (the row label) and every remaining column is kept
+// as a named metric using the API's column headers, so no values are dropped.
 func toRows(res *youtubeAnalytics.QueryResponse) []RowData {
 	if res == nil {
 		return nil
 	}
 	var rows []RowData
 	for _, row := range res.Rows {
-		r := RowData{}
-		if len(row) > 0 {
-			if s, ok := row[0].(string); ok {
-				r.Label = s
+		r := RowData{Metrics: map[string]float64{}}
+		for i, cell := range row {
+			name := ""
+			if i < len(res.ColumnHeaders) && res.ColumnHeaders[i] != nil {
+				name = res.ColumnHeaders[i].Name
 			}
-		}
-		if len(row) > 1 {
-			if v, ok := row[1].(float64); ok {
-				r.Value = v
-			}
-		}
-		if len(row) > 2 {
-			if v, ok := row[2].(float64); ok {
-				r.Value2 = v
+
+			switch v := cell.(type) {
+			case string:
+				if i == 0 {
+					r.Label = v
+				}
+			case float64:
+				if i == 0 {
+					// Numeric dimensions such as elapsedVideoTimeRatio.
+					r.Label = strconv.FormatFloat(v, 'f', -1, 64)
+					continue
+				}
+				if name == "" {
+					name = fmt.Sprintf("value%d", i)
+				}
+				r.Metrics[name] = v
 			}
 		}
 		rows = append(rows, r)
@@ -109,10 +120,12 @@ func GetAnalyticsForVideo(videoID string, startDate string, endDate string) (Ana
 		}
 	})
 
-	// Metrics for other stats (dislikes removed - must use returnYouTubeDislikes) — likes, dislikes, comments, shares, subs
+	// Metrics for other stats. The Analytics API `dislikes` metric returns 0
+	// since YouTube removed public dislike counts, so dislikes come from
+	// Return YouTube Dislike instead.
 	runTask(func() {
 		if res, err := fetchMetrics(svc, videoID, startDate, endDate,
-			"likes,dislikes,comments,shares,subscribersGained", ""); err == nil && len(res.Rows) > 0 {
+			"likes,comments,shares,subscribersGained", ""); err == nil && len(res.Rows) > 0 {
 			var trueDislikes = -1
 			dislikes, err := fetchDislikes(videoID)
 			if err == nil {
@@ -124,9 +137,9 @@ func GetAnalyticsForVideo(videoID string, startDate string, endDate string) (Ana
 			analytics.Engagement = EngagementStats{
 				Likes:       row[0].(float64),
 				Dislikes:    float64(trueDislikes), //-1 for invalid / error
-				Comments:    row[2].(float64),
-				Shares:      row[3].(float64),
-				Subscribers: row[4].(float64),
+				Comments:    row[1].(float64),
+				Shares:      row[2].(float64),
+				Subscribers: row[3].(float64),
 			}
 			analyticsMutex.Unlock()
 		}

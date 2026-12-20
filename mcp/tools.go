@@ -74,8 +74,8 @@ func AddTools(server *mcp.Server, ver string) {
 		Name:  "get_channel_analytics",
 		Title: "My Channel Analytics Data",
 		Description: `[PRIVATE API] Get the users channel Analytics given a start_date and end_date (or range in days), defaults to lifetime
-		Returns views, watch time hours, average view duration, average view percentage, likes, dislikes, comments, shares, subscribers, impressions,
-		click through rate, unique views, subscriber grouth graph, top views, traffic sources, geography, device types, age groups, gender, and daily breakdown`,
+		Returns views, watch time hours, average view duration, average view percentage, subscriber growth graph, top videos,
+		traffic sources, geography, device types, age groups, gender, and daily breakdown`,
 		InputSchema: SchemaFromStruct(ChannelAnalyticsParams{}),
 	}, GetChannelAnalytics)
 
@@ -83,8 +83,8 @@ func AddTools(server *mcp.Server, ver string) {
 		Name:  "get_video_analytics",
 		Title: "Video Analytics Data",
 		Description: `[PRIVATE API] Get the users Video Analytics given a video_id, start_date and end_date (or range in days), defaults to last 90 days,
-		Returns views, watch time hours, average view duration, average view percentage, likes, dislikes, comments, shares, subscribers, impressions,
-		click through rate, unique views, traffic sources, geography, device types, age groups, gender, and daily breakdown`,
+		Returns views, watch time hours, average view duration, average view percentage, likes, dislikes, comments, shares, subscribers gained,
+		traffic sources, retention graph, geography, device types, and daily breakdown`,
 		InputSchema: SchemaFromStruct(VideoAnalyticsParams{}),
 	}, GetVideoAnalytics)
 

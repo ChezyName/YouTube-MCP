@@ -51,7 +51,7 @@ type VideoDetail struct {
 	Thumbnail    string    `json:"thumbnail" jsonschema:"The thumbnail url of the video"`
 	Duration     string    `json:"duration" jsonschema:"The duration of the video"`
 	ViewCount    uint64    `json:"view_count" jsonschema:"The number of video views over the video's lifetime"`
-	DislikeCount uint64    `json:"disview_count" jsonschema:"The number of dislikes over the video's lifetime (using return YouTube Dislikes)"`
+	DislikeCount uint64    `json:"dislike_count" jsonschema:"The number of dislikes over the video's lifetime (using return YouTube Dislikes)"`
 	LikeCount    uint64    `json:"like_count" jsonschema:"The number of likes over the video's lifetime"`
 	CommentCount uint64    `json:"comment_count" jsonschema:"The number of comments over the video's lifetime"`
 	Type         VideoType `json:"content_type" jsonschema:"weather the content is longform or shortform"`
@@ -77,9 +77,8 @@ type EngagementStats struct {
 }
 
 type RowData struct {
-	Label  string  `json:"label" jsonschema:"title"`
-	Value  float64 `json:"value" jsonschema:"value"`
-	Value2 float64 `json:"value2,omitempty"` // for multi-metric rows e.g. retention %
+	Label   string             `json:"label" jsonschema:"The dimension value for this row (date, country, traffic source, elapsed video ratio, etc.)"`
+	Metrics map[string]float64 `json:"metrics" jsonschema:"Metric values keyed by the YouTube Analytics metric name (views, estimatedMinutesWatched, likes, shares, audienceWatchRatio, etc.)"`
 }
 
 type AnalyticsResponse struct {
@@ -107,7 +106,7 @@ type ChannelStats struct {
 	VideoCount      uint64 `json:"video_count" jsonschema:"The number of videos"`
 	TotalViewCount  uint64 `json:"total_view_count" jsonschema:"The total views"`
 	Country         string `json:"country" jsonschema:"The country"`
-	Keywords        string `json:"keywords jsonschema:"Keywords or tags of the channel"`
+	Keywords        string `json:"keywords" jsonschema:"Keywords or tags of the channel"`
 }
 
 type ChannelAnalyticsResponse struct {
