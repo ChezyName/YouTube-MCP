@@ -148,7 +148,19 @@ func AddTools(server *mcp.Server, ver string) {
 
 	//Workspace - only if config allows it
 	if workspace.IsWorkspaceEnabled() {
-		//TODO: Add Workspace Tools
+		mcp.AddTool(server, &mcp.Tool{
+			Name:        "get_goals",
+			Title:       "Get Goals For Year",
+			Description: "Returns the goals set for the specified year",
+			InputSchema: SchemaFromStruct(YearInput{}),
+		}, GetGoals)
+
+		mcp.AddTool(server, &mcp.Tool{
+			Name:        "set_goal",
+			Title:       "Set Goal",
+			Description: "Creates or updates a goal for the specified year. Use goal_key 'subscribers' or 'views' for the built-in integer goals, or any other key for a custom goal. At least one of goal_value or goal_reached must be provided.",
+			InputSchema: SchemaFromStruct(SetGoalInput{}),
+		}, SetGoal)
 	}
 }
 
@@ -163,6 +175,7 @@ func ProgramCheck(ctx context.Context, req *mcp.CallToolRequest, input interface
 		IsAuthenticatedData:      youtube.APICheck(),
 		ChannelHandle:            config.GetConfig().ChannelHandle,
 		CompetitorsEnabled:       config.GetConfig().Competitors,
+		WorkspaceEnabled:         config.GetConfig().Workspace,
 		Version:                  version,
 	}, nil
 }

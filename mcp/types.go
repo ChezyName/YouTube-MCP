@@ -82,6 +82,7 @@ type MCPCheckResult struct {
 	IsAuthenticatedData      bool   `json:"authenticated_data" jsonschema:"If the Public Data API v3 is Authenticated"`
 	ChannelHandle            string `json:"channel_handle" jsonschema:"If this is empty, user must setup channel handle in config.json"`
 	CompetitorsEnabled       bool   `json:"competitors_enabled" jsonschema:"Weather or not the user has competitors enabled, if disabled and user wants to enable it, must edit config.json and restart MCP server"`
+	WorkspaceEnabled         bool   `json:"workspace_enabled" jsonschema:"Weather or not the user has workspace enabled, if disabled and user wants to enable it, must edit config.json and restart MCP server"`
 	Version                  string `json:"mcp_version" jsonschema:"The current version of the MCP"`
 }
 
@@ -96,4 +97,16 @@ type CompetitorInput struct {
 
 type CompetitorRemoveInput struct {
 	Name string `json:"name" jsonschema:"The channel handle of this user"`
+}
+
+// used for all the data retrieval from worksapce
+type YearInput struct {
+	Year string `json:"year" jsonschema:"a selected year spanning from 1900 to 2099, Any year outside of this is rejected"`
+}
+
+type SetGoalInput struct {
+	Year        string `json:"year" jsonschema:"a selected year spanning from 1900 to 2099, Any year outside of this is rejected"`
+	GoalKey     string `json:"goal_key" jsonschema:"The key or ID of the goal, 'subscribers' for subscriber goal, 'views' for view goal (both of these are internal goals)"`
+	GoalValue   string `json:"goal_value,omitempty" jsonschema:"The value of the goal (subscriber and views should be integers, custom goals uses this field as a description, requirement, and/or other relevent data for the goal)"`
+	GoalReached bool   `json:"goal_reached,omitempty" jsonschema:"Weather or not the goal was reached"`
 }
