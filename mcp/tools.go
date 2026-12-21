@@ -4,8 +4,9 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/ChezyName/YouTube-MCP/competitors"
 	"github.com/ChezyName/YouTube-MCP/config"
-	"github.com/ChezyName/YouTube-MCP/tools"
+	"github.com/ChezyName/YouTube-MCP/workspace"
 	"github.com/ChezyName/YouTube-MCP/youtube"
 	"github.com/invopop/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -26,7 +27,11 @@ func SchemaFromStruct(v any) map[string]interface{} {
 	return m
 }
 
-func AddTools(server *mcp.Server) {
+var version = "UNKNOWN" // copied from main
+
+func AddTools(server *mcp.Server, ver string) {
+	version = ver //copy MCP version
+
 	//Video Stats
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "all_videos",
@@ -70,8 +75,9 @@ func AddTools(server *mcp.Server) {
 		Name:  "get_channel_analytics",
 		Title: "My Channel Analytics Data",
 		Description: `[PRIVATE API] Get the users channel Analytics given a start_date and end_date (or range in days), defaults to lifetime
-		Returns views, watch time hours, average view duration, average view percentage, likes, dislikes, comments, shares, subscribers, impressions,
-		click through rate, unique views, subscriber grouth graph, top views, traffic sources, geography, device types, age groups, gender, and daily breakdown`,
+		Returns views, engaged views, watch time, AVD, AVP, premium views, engagement (likes, comments, shares, subscribers gained/lost),
+		cards, playlist adds, subscriber growth, top videos, traffic sources, playback locations, subscribed status,
+		content types, geography, devices, age groups, gender, and daily breakdown`,
 		InputSchema: SchemaFromStruct(ChannelAnalyticsParams{}),
 	}, GetChannelAnalytics)
 
@@ -79,8 +85,9 @@ func AddTools(server *mcp.Server) {
 		Name:  "get_video_analytics",
 		Title: "Video Analytics Data",
 		Description: `[PRIVATE API] Get the users Video Analytics given a video_id, start_date and end_date (or range in days), defaults to last 90 days,
-		Returns views, watch time hours, average view duration, average view percentage, likes, dislikes, comments, shares, subscribers, impressions,
-		click through rate, unique views, traffic sources, geography, device types, age groups, gender, and daily breakdown`,
+		Returns views, engaged views, watch time, AVD, AVP, premium views, likes, dislikes, comments, shares, subscribers gained/lost,
+		cards, playlist adds, subscriber growth, traffic sources, playback locations, subscribed status, content types,
+		retention graph, drop points, geography, devices, age groups, gender, and daily breakdown`,
 		InputSchema: SchemaFromStruct(VideoAnalyticsParams{}),
 	}, GetVideoAnalytics)
 
@@ -116,7 +123,7 @@ func AddTools(server *mcp.Server) {
 	}, ProgramCheck)
 
 	//Competitors - only if config allows it
-	if tools.IsCompetitorsEnabled() {
+	if competitors.IsCompetitorsEnabled() {
 		mcp.AddTool(server, &mcp.Tool{
 			Name:        "competitors_list",
 			Title:       "Get Competitors",
@@ -138,6 +145,44 @@ func AddTools(server *mcp.Server) {
 			InputSchema: SchemaFromStruct(CompetitorRemoveInput{}),
 		}, RemoveCompetitor)
 	}
+
+	//Workspace - only if config allows it
+	if workspace.IsWorkspaceEnabled() {
+		mcp.AddTool(server, &mcp.Tool{
+			Name:        "get_goals",
+			Title:       "Get Goals For Year",
+			Description: "Returns the goals set for the specified year",
+			InputSchema: SchemaFromStruct(YearInput{}),
+		}, GetGoals)
+
+		mcp.AddTool(server, &mcp.Tool{
+			Name:        "set_goal",
+			Title:       "Set Goal",
+			Description: "Creates or updates a goal for the specified year. Use goal_key 'subscribers' or 'views' for the built-in integer goals, or any other key for a custom goal. At least one of goal_value or goal_reached must be provided.",
+			InputSchema: SchemaFromStruct(SetGoalInput{}),
+		}, SetGoal)
+
+		mcp.AddTool(server, &mcp.Tool{
+			Name:        "get_video_plan",
+			Title:       "Get Video Plan",
+			Description: "Returns a video plan for the specified year and video name",
+			InputSchema: SchemaFromStruct(GetVideoPlanInput{}),
+		}, GetVideoPlan)
+
+		mcp.AddTool(server, &mcp.Tool{
+			Name:        "set_video_plan",
+			Title:       "Set Video Plan",
+			Description: "Creates or updates a video plan for the specified year and video name",
+			InputSchema: SchemaFromStruct(SetVideoPlanInput{}),
+		}, SetVideoPlan)
+
+		mcp.AddTool(server, &mcp.Tool{
+			Name:        "get_video_plans_by_year",
+			Title:       "Get Video Plans By Year",
+			Description: "Returns the number and names of video plans for the specified year",
+			InputSchema: SchemaFromStruct(GetVideoPlansByYearInput{}),
+		}, GetVideoPlansByYear)
+	}
 }
 
 // Checks if the program is running correctly
@@ -151,5 +196,7 @@ func ProgramCheck(ctx context.Context, req *mcp.CallToolRequest, input interface
 		IsAuthenticatedData:      youtube.APICheck(),
 		ChannelHandle:            config.GetConfig().ChannelHandle,
 		CompetitorsEnabled:       config.GetConfig().Competitors,
+		WorkspaceEnabled:         config.GetConfig().Workspace,
+		Version:                  version,
 	}, nil
 }

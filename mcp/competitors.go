@@ -3,7 +3,7 @@ package mcp
 import (
 	"context"
 
-	"github.com/ChezyName/YouTube-MCP/tools"
+	"github.com/ChezyName/YouTube-MCP/competitors"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -12,7 +12,7 @@ func GetCompetitorsList(ctx context.Context, req *mcp.CallToolRequest, input int
 	GetCompetitorsListOutput,
 	error,
 ) {
-	data, err := tools.GetCompetitors()
+	data, err := competitors.GetCompetitors()
 	return nil, GetCompetitorsListOutput{Competitors: data}, err
 }
 
@@ -25,7 +25,7 @@ func AddCompetitor(ctx context.Context, req *mcp.CallToolRequest, input Competit
 	if input.Tags != nil {
 		tags = *input.Tags
 	}
-	err := tools.AddCompetitor(input.Name, tags)
+	err := competitors.AddCompetitor(input.Name, tags)
 	return nil, nil, err
 }
 
@@ -34,6 +34,6 @@ func RemoveCompetitor(ctx context.Context, req *mcp.CallToolRequest, input Compe
 	interface{},
 	error,
 ) {
-	err := tools.RemoveCompetitor(input.Name)
+	err := competitors.RemoveCompetitor(input.Name)
 	return nil, nil, err
 }

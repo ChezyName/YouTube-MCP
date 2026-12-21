@@ -15,22 +15,36 @@ type Config struct {
 	YOUTUBE_CLIENT_ID     string `json:"YOUTUBE_CLIENT_ID"`
 	YOUTUBE_CLIENT_SECRET string `json:"YOUTUBE_CLIENT_SECRET"`
 	Competitors           bool   `json:"ALLOW_COMPETITORS"`
+	Workspace             bool   `json:"ALLOW_WORKSPACE"`
 }
 
 var cfg *Config
 var ConfigFile = "config.json"
 var CompetitorsFile = "competitors.json"
 
-// Load from %appdata%/YouTube-MCP/config.json
-// or create it and tell user to set the params
-func LoadConfig() {
+func GetConfigDir() (string, error) {
 	appData, err := os.UserConfigDir()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "ERROR Trying to look for appdata path:%s", err.Error())
-		os.Exit(1)
+		return "", err
 	}
 
 	configDir := filepath.Join(appData, "/YouTube-MCP")
+	if _, err := os.Stat(configDir); os.IsNotExist(err) {
+		os.MkdirAll(configDir, 0755)
+	}
+
+	return configDir, nil
+}
+
+// Load from %appdata%/YouTube-MCP/config.json
+// or create it and tell user to set the params
+func LoadConfig() {
+	configDir, err := GetConfigDir()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "ERROR Trying to look for appdata path: %v", err.Error())
+		os.Exit(1)
+	}
+
 	configFile := filepath.Join(configDir, ConfigFile)
 
 	//make the folder if does not exist

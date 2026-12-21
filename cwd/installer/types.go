@@ -23,6 +23,7 @@ const (
 	stateDownload
 	stateAPI
 	stateCompetitors
+	stateWorkspace
 	stateDone //program will close after this - no return
 )
 

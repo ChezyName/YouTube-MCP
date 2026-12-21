@@ -6,9 +6,9 @@ import (
 	"log"
 	"os"
 
+	"github.com/ChezyName/YouTube-MCP/competitors"
 	"github.com/ChezyName/YouTube-MCP/config"
 	youtubemcp "github.com/ChezyName/YouTube-MCP/mcp"
-	"github.com/ChezyName/YouTube-MCP/tools"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -18,14 +18,14 @@ func init() {
 	config.LoadConfig()
 
 	//init competitors if allowed
-	if tools.IsCompetitorsEnabled() {
-		tools.GetCompetitors() //loads the file
+	if competitors.IsCompetitorsEnabled() {
+		competitors.GetCompetitors() //loads the file
 	}
 }
 
 func main() {
 	//return version upon `./YouTube-MCP -v`
-	if len(os.Args) > 1 && os.Args[1] == "-v" {
+	if len(os.Args) > 1 && (os.Args[1] == "-v" || os.Args[1] == "-version") {
 		fmt.Println(Version)
 		os.Exit(0)
 	}
@@ -38,7 +38,7 @@ func main() {
 		WebsiteURL: "https://github.com/ChezyName/YouTube-MCP",
 	}, nil)
 
-	youtubemcp.AddTools(server)
+	youtubemcp.AddTools(server, Version)
 
 	// Run the server over stdin/stdout, until the client disconnects.
 	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {

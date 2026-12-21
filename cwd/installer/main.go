@@ -68,7 +68,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		// IF the user is currently typing in a text field (Step 2 or Step 3)
 		switch m.configStep {
-		case stateAPI, stateHandle, stateRequestHandleChange, stateReqDownload, stateCompetitors:
+		case stateAPI, stateHandle, stateRequestHandleChange, stateReqDownload, stateCompetitors, stateWorkspace:
 			if msg.String() == "enter" {
 				return m.handleInputSubmission()
 			}
@@ -232,7 +232,7 @@ func (m model) View() string {
 	switch m.configStep {
 	case stateDownload:
 		bodyView = fmt.Sprintf("%s\n   Downloading YouTube MCP (%s):\n   %s\n", getOS(), logHistory, m.progress.View())
-	case stateAPI, stateHandle, stateRequestHandleChange, stateReqDownload, stateCompetitors:
+	case stateAPI, stateHandle, stateRequestHandleChange, stateReqDownload, stateCompetitors, stateWorkspace:
 		bodyView = fmt.Sprintf("%s\n%s\n\n(Press Enter to confirm)", logHistory, m.textInput.View())
 	default:
 		switch m.authStep {
@@ -308,6 +308,27 @@ func (m model) handleInputSubmission() (model, tea.Cmd) {
 		cfg := config.GetConfig()
 		cfg.Competitors = (userInput == "y" || userInput == "Y")
 		saveConfig(*cfg)
+
+		m.textInput.Blur()
+		return m.advanceSetupWizard()
+	case stateWorkspace:
+		switch userInput {
+		case "y", "Y":
+			cfg.Workspace = true
+			saveConfig(*cfg)
+		case "n", "N":
+			cfg.Workspace = false
+			saveConfig(*cfg)
+		case "":
+			// Skip, keep the current config value
+		default:
+			m.state = append(m.state, "Invalid input. Enter y to enable, n to disable, or press Enter to skip.")
+			ti := textinput.New()
+			ti.Placeholder = "y/n"
+			ti.Focus()
+			m.textInput = ti
+			return m, nil
+		}
 
 		m.textInput.Blur()
 		return m.advanceSetupWizard()

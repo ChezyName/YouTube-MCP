@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -29,27 +30,37 @@ func fetchMetrics(svc *youtubeAnalytics.Service, videoID, startDate, endDate, me
 	return call.Do()
 }
 
-// turns graph data into rows
+// turns graph data into labeled rows.
+// Column 0 is the dimension (the row label) and every remaining column is kept
+// as a named metric using the API's column headers, so no values are dropped.
 func toRows(res *youtubeAnalytics.QueryResponse) []RowData {
 	if res == nil {
 		return nil
 	}
 	var rows []RowData
 	for _, row := range res.Rows {
-		r := RowData{}
-		if len(row) > 0 {
-			if s, ok := row[0].(string); ok {
-				r.Label = s
+		r := RowData{Metrics: map[string]float64{}}
+		for i, cell := range row {
+			name := ""
+			if i < len(res.ColumnHeaders) && res.ColumnHeaders[i] != nil {
+				name = res.ColumnHeaders[i].Name
 			}
-		}
-		if len(row) > 1 {
-			if v, ok := row[1].(float64); ok {
-				r.Value = v
-			}
-		}
-		if len(row) > 2 {
-			if v, ok := row[2].(float64); ok {
-				r.Value2 = v
+
+			switch v := cell.(type) {
+			case string:
+				if i == 0 {
+					r.Label = v
+				}
+			case float64:
+				if i == 0 {
+					// Numeric dimensions such as elapsedVideoTimeRatio.
+					r.Label = strconv.FormatFloat(v, 'f', -1, 64)
+					continue
+				}
+				if name == "" {
+					name = fmt.Sprintf("value%d", i)
+				}
+				r.Metrics[name] = v
 			}
 		}
 		rows = append(rows, r)
@@ -93,41 +104,132 @@ func GetAnalyticsForVideo(videoID string, startDate string, endDate string) (Ana
 		}()
 	}
 
-	// Metrics for the main stats — views, watch time, AVD, AVP
+	// Metrics for the main stats — views, engaged views, watch time, AVD, AVP, Premium
 	runTask(func() {
 		if res, err := fetchMetrics(svc, videoID, startDate, endDate,
-			"views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage", ""); err == nil && len(res.Rows) > 0 {
+			"views,engagedViews,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,redViews,estimatedRedMinutesWatched", ""); err == nil && len(res.Rows) > 0 {
 			row := res.Rows[0]
 			analyticsMutex.Lock()
 			analytics.Overview = OverviewStats{
-				Views:          row[0].(float64),
-				WatchTimeHours: row[1].(float64) / 60,
-				AVD:            row[2].(float64),
-				AVP:            row[3].(float64),
+				Views:             row[0].(float64),
+				EngagedViews:      row[1].(float64),
+				WatchTimeHours:    row[2].(float64) / 60,
+				AVD:               row[3].(float64),
+				AVP:               row[4].(float64),
+				PremiumViews:      row[5].(float64),
+				PremiumWatchHours: row[6].(float64) / 60,
 			}
 			analyticsMutex.Unlock()
 		}
 	})
 
-	// Metrics for other stats (dislikes removed - must use returnYouTubeDislikes) — likes, dislikes, comments, shares, subs
+	// Metrics for other stats. The private Analytics API returns real dislike
+	// counts for the channel owner, unlike the public Data API.
 	runTask(func() {
 		if res, err := fetchMetrics(svc, videoID, startDate, endDate,
-			"likes,dislikes,comments,shares,subscribersGained", ""); err == nil && len(res.Rows) > 0 {
-			var trueDislikes = -1
-			dislikes, err := fetchDislikes(videoID)
-			if err == nil {
-				trueDislikes = dislikes.Dislikes
-			}
-
+			"likes,dislikes,comments,shares,subscribersGained,subscribersLost", ""); err == nil && len(res.Rows) > 0 {
 			row := res.Rows[0]
 			analyticsMutex.Lock()
 			analytics.Engagement = EngagementStats{
-				Likes:       row[0].(float64),
-				Dislikes:    float64(trueDislikes), //-1 for invalid / error
-				Comments:    row[2].(float64),
-				Shares:      row[3].(float64),
-				Subscribers: row[4].(float64),
+				Likes:           row[0].(float64),
+				Dislikes:        row[1].(float64),
+				Comments:        row[2].(float64),
+				Shares:          row[3].(float64),
+				Subscribers:     row[4].(float64),
+				SubscribersLost: row[5].(float64),
 			}
+			analyticsMutex.Unlock()
+		}
+	})
+
+	// Cards and card teasers
+	runTask(func() {
+		if res, err := fetchMetrics(svc, videoID, startDate, endDate,
+			"cardImpressions,cardClicks,cardClickRate,cardTeaserImpressions,cardTeaserClicks,cardTeaserClickRate", ""); err == nil && len(res.Rows) > 0 {
+			row := res.Rows[0]
+			analyticsMutex.Lock()
+			analytics.Cards = CardStats{
+				Impressions:       row[0].(float64),
+				Clicks:            row[1].(float64),
+				ClickRate:         row[2].(float64),
+				TeaserImpressions: row[3].(float64),
+				TeaserClicks:      row[4].(float64),
+				TeaserClickRate:   row[5].(float64),
+			}
+			analyticsMutex.Unlock()
+		}
+	})
+
+	// Playlist adds / removes
+	runTask(func() {
+		if res, err := fetchMetrics(svc, videoID, startDate, endDate,
+			"videosAddedToPlaylists,videosRemovedFromPlaylists", ""); err == nil && len(res.Rows) > 0 {
+			row := res.Rows[0]
+			analyticsMutex.Lock()
+			analytics.Playlists = PlaylistStats{
+				Added:   row[0].(float64),
+				Removed: row[1].(float64),
+			}
+			analyticsMutex.Unlock()
+		}
+	})
+
+	// Subscriber growth over time
+	runTask(func() {
+		if res, err := fetchMetrics(svc, videoID, startDate, endDate,
+			"subscribersGained,subscribersLost", "day"); err == nil {
+			analyticsMutex.Lock()
+			analytics.SubscriberGrowth = toRows(res)
+			analyticsMutex.Unlock()
+		}
+	})
+
+	// Playback locations
+	runTask(func() {
+		if res, err := fetchMetrics(svc, videoID, startDate, endDate,
+			"views,estimatedMinutesWatched", "insightPlaybackLocationType"); err == nil {
+			analyticsMutex.Lock()
+			analytics.PlaybackLocations = toRows(res)
+			analyticsMutex.Unlock()
+		}
+	})
+
+	// Subscribed vs unsubscribed viewers
+	runTask(func() {
+		if res, err := fetchMetrics(svc, videoID, startDate, endDate,
+			"views,estimatedMinutesWatched", "subscribedStatus"); err == nil {
+			analyticsMutex.Lock()
+			analytics.SubscribedStatus = toRows(res)
+			analyticsMutex.Unlock()
+		}
+	})
+
+	// Creator content type (Shorts / longform / live)
+	runTask(func() {
+		if res, err := fetchMetrics(svc, videoID, startDate, endDate,
+			"views,estimatedMinutesWatched", "creatorContentType"); err == nil {
+			analyticsMutex.Lock()
+			analytics.ContentTypes = toRows(res)
+			analyticsMutex.Unlock()
+		}
+	})
+
+	// Age groups
+	runTask(func() {
+		if res, err := fetchMetrics(svc, videoID, startDate, endDate,
+			"viewerPercentage", "ageGroup"); err == nil {
+			analyticsMutex.Lock()
+			analytics.AgeGroups = toRows(res)
+			analyticsMutex.Unlock()
+		}
+	})
+
+	// Gender
+	runTask(func() {
+		if res, err := fetchMetrics(svc, videoID, startDate, endDate,
+			"viewerPercentage", "gender"); err == nil {
+			analyticsMutex.Lock()
+			analytics.Gender = toRows(res)
 			analyticsMutex.Unlock()
 		}
 	})
@@ -148,6 +250,16 @@ func GetAnalyticsForVideo(videoID string, startDate string, endDate string) (Ana
 			"audienceWatchRatio,relativeRetentionPerformance", "elapsedVideoTimeRatio"); err == nil {
 			analyticsMutex.Lock()
 			analytics.Retention = toRows(res)
+			analyticsMutex.Unlock()
+		}
+	})
+
+	// Drop points (started / stopped watching per segment)
+	runTask(func() {
+		if res, err := fetchMetrics(svc, videoID, startDate, endDate,
+			"startedWatching,stoppedWatching,totalSegmentImpressions", "elapsedVideoTimeRatio"); err == nil {
+			analyticsMutex.Lock()
+			analytics.DropPoints = toRows(res)
 			analyticsMutex.Unlock()
 		}
 	})
