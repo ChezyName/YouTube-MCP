@@ -122,11 +122,14 @@ There will always be some prompts the AI cannot fulfil, but for what this tool i
 
 ### API
 > 🌐 Public: Requires the YouTube API Key Only <br/>
-> 🔒 Private: Request the YouTube OAuth and Refresh Token
+> 🔒 Private: Request the YouTube OAuth and Refresh Token <br/>
 
 > **Range Format:** "30" (last 30 days), "365" (last year), 
 > "lifetime" (all time), or "YYYY-MM-DD/YYYY-MM-DD" for custom ranges. <br/>
 > Applies to get_top_videos, get_channel_analytics, and get_video_analytics.
+
+> **Competitors:** Requires `ALLOW_COMPETITORS` enabled in config. <br/>
+> **Workspace:** Requires `ALLOW_WORKSPACE` enabled in config. <br/>
 
 
 | Tool Name | Type | Description | Returns |
@@ -142,6 +145,14 @@ There will always be some prompts the AI cannot fulfil, but for what this tool i
 | `my_channel` | 🌐 Public | Gets public information for a user's (self) channel. | Name, Handle, Banner, Icon, Description |
 | `get_channel_analytics`| 🔒 Private | Gets channel analytics for a date range (defaults to 30 days). | Views, Engaged views, Watch time, AVD, Engagement, Cards, Playlists, Subscriber growth, Demographics, Traffic sources, Playback locations, Content types, Daily breakdown |
 | `get_video_analytics`  | 🔒 Private | Gets video-specific analytics for a date range (defaults to last 30 days). | Views, Engaged views, Watch time, AVD, Engagement, Cards, Playlists, Subscriber growth, Demographics, Traffic sources, Playback locations, Content types, Geography, Devices, Daily breakdown, Retention Graph, Drop points |
+| `competitors_list` | Competitor | Lists the saved competitor channels. | Competitor names and tags |
+| `add_competitor` | Competitor | Adds a competitor channel by handle, with optional tags. | None on success |
+| `remove_competitor` | Competitor | Removes a saved competitor channel by handle. | None on success |
+| `get_goals` | Workspace | Gets the yearly goals for a specified year. | Subscriber goal, views goal, and custom goals with reached status |
+| `set_goal` | Workspace | Creates or updates a yearly goal. Use `subscribers` or `views` for built-in goals, or any other key for a custom goal. | Updated goals for the year |
+| `get_video_plan` | Workspace | Gets a video plan for a specified year and video name. | Title, description, and notes |
+| `set_video_plan` | Workspace | Creates or updates a video plan for a specified year and video name. | Updated video plan |
+| `get_video_plans_by_year` | Workspace | Lists the number and names of video plans for a specified year. | Year, count, and video plan names |
 
 ---
 <p align="center">
