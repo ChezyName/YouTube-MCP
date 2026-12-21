@@ -110,3 +110,20 @@ type SetGoalInput struct {
 	GoalValue   string `json:"goal_value,omitempty" jsonschema:"The value of the goal (subscriber and views should be integers, custom goals uses this field as a description, requirement, and/or other relevent data for the goal)"`
 	GoalReached bool   `json:"goal_reached,omitempty" jsonschema:"Weather or not the goal was reached"`
 }
+
+type GetVideoPlanInput struct {
+	Year      string `json:"year" jsonschema:"a selected year spanning from 1900 to 2099, Any year outside of this is rejected"`
+	VideoName string `json:"video_name" jsonschema:"The name of the video plan, used to build the file name"`
+}
+
+type SetVideoPlanInput struct {
+	Year        string   `json:"year" jsonschema:"a selected year spanning from 1900 to 2099, Any year outside of this is rejected"`
+	VideoName   string   `json:"video_name" jsonschema:"The name of the video plan, used to build the file name"`
+	VideoTitle  string   `json:"video_title" jsonschema:"The title of the video"`
+	Description string   `json:"description" jsonschema:"The description of the video"`
+	Notes       []string `json:"notes,omitempty" jsonschema:"Notes for the video plan"`
+}
+
+type GetVideoPlansByYearInput struct {
+	Year string `json:"year" jsonschema:"a selected year spanning from 1900 to 2099, Any year outside of this is rejected"`
+}

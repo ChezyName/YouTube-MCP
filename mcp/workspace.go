@@ -78,3 +78,52 @@ func SetGoal(ctx context.Context, req *mcp.CallToolRequest, input SetGoalInput) 
 
 	return nil, goal, nil
 }
+
+func GetVideoPlan(ctx context.Context, req *mcp.CallToolRequest, input GetVideoPlanInput) (
+	*mcp.CallToolResult,
+	workspace.VideoPlan,
+	error,
+) {
+	if strings.TrimSpace(input.VideoName) == "" {
+		return nil, workspace.VideoPlan{}, fmt.Errorf("video_name cannot be empty")
+	}
+
+	plan, err := workspace.GetVideoPlan(input.Year, input.VideoName)
+	return nil, plan, err
+}
+
+func SetVideoPlan(ctx context.Context, req *mcp.CallToolRequest, input SetVideoPlanInput) (
+	*mcp.CallToolResult,
+	workspace.VideoPlan,
+	error,
+) {
+	if strings.TrimSpace(input.VideoName) == "" {
+		return nil, workspace.VideoPlan{}, fmt.Errorf("video_name cannot be empty")
+	}
+
+	notes := input.Notes
+	if notes == nil {
+		notes = []string{}
+	}
+
+	plan := workspace.VideoPlan{
+		VideoTitle:  input.VideoTitle,
+		Description: input.Description,
+		Notes:       notes,
+	}
+
+	if err := workspace.SetVideoPlan(input.Year, input.VideoName, plan); err != nil {
+		return nil, plan, err
+	}
+
+	return nil, plan, nil
+}
+
+func GetVideoPlansByYear(ctx context.Context, req *mcp.CallToolRequest, input GetVideoPlansByYearInput) (
+	*mcp.CallToolResult,
+	workspace.VideoPlansByYear,
+	error,
+) {
+	plans, err := workspace.GetVideoPlansByYear(input.Year)
+	return nil, plans, err
+}

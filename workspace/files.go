@@ -24,7 +24,7 @@ func getWorkspaceDir() (string, error) {
 		return "", err
 	}
 
-	workspaceDir := filepath.Join(dir, "/Workspace")
+	workspaceDir := filepath.Join(dir, "/workspace")
 	if _, err := os.Stat(workspaceDir); os.IsNotExist(err) {
 		os.MkdirAll(workspaceDir, 0755)
 	}
@@ -50,4 +50,18 @@ func GetYearDir(year string) (string, error) {
 	}
 
 	return yearDir, nil
+}
+
+func GetVideosDir(year string) (string, error) {
+	dir, err := GetYearDir(year)
+	if err != nil {
+		return "", err
+	}
+
+	videosDir := filepath.Join(dir, "/videos")
+	if _, err := os.Stat(videosDir); os.IsNotExist(err) {
+		os.MkdirAll(videosDir, 0755)
+	}
+
+	return videosDir, nil
 }

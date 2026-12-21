@@ -161,6 +161,27 @@ func AddTools(server *mcp.Server, ver string) {
 			Description: "Creates or updates a goal for the specified year. Use goal_key 'subscribers' or 'views' for the built-in integer goals, or any other key for a custom goal. At least one of goal_value or goal_reached must be provided.",
 			InputSchema: SchemaFromStruct(SetGoalInput{}),
 		}, SetGoal)
+
+		mcp.AddTool(server, &mcp.Tool{
+			Name:        "get_video_plan",
+			Title:       "Get Video Plan",
+			Description: "Returns a video plan for the specified year and video name",
+			InputSchema: SchemaFromStruct(GetVideoPlanInput{}),
+		}, GetVideoPlan)
+
+		mcp.AddTool(server, &mcp.Tool{
+			Name:        "set_video_plan",
+			Title:       "Set Video Plan",
+			Description: "Creates or updates a video plan for the specified year and video name",
+			InputSchema: SchemaFromStruct(SetVideoPlanInput{}),
+		}, SetVideoPlan)
+
+		mcp.AddTool(server, &mcp.Tool{
+			Name:        "get_video_plans_by_year",
+			Title:       "Get Video Plans By Year",
+			Description: "Returns the number and names of video plans for the specified year",
+			InputSchema: SchemaFromStruct(GetVideoPlansByYearInput{}),
+		}, GetVideoPlansByYear)
 	}
 }
 
