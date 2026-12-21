@@ -139,7 +139,7 @@ func ListVideos(vType *VideoType) ([]Video, error) {
 	n := 0
 	for _, v := range videos {
 		// If user didn't specify (Both/nil) OR if it matches exactly
-		if vType == nil || *vType == Both || v.Type == *vType {
+		if vType == nil || vType.GetType() == Both || v.Type == vType.GetType() {
 			videos[n] = v
 			n++
 		}

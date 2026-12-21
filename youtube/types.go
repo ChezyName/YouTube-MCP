@@ -1,5 +1,11 @@
 package youtube
 
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+)
+
 type VideoType string
 
 const (
@@ -12,10 +18,53 @@ const (
 	Unknown VideoType = "unknown"
 )
 
+var videoTypeAliases = map[string]VideoType{
+	// longform
+	"long":     Longform,
+	"longform": Longform,
+	"long-form": Longform,
+	"video":    Longform,
+
+	// shortform
+	"short":      Short,
+	"shorts":     Short,
+	"shortform":  Short,
+	"short-form": Short,
+
+	// both
+	"both": Both,
+	"all":  Both,
+}
+
+// UnmarshalJSON accepts friendly aliases such as "long" or "shorts" and
+// normalizes them to the canonical VideoType values.
+func (v *VideoType) UnmarshalJSON(data []byte) error {
+	var raw string
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+
+	normalized, ok := videoTypeAliases[strings.ToLower(strings.TrimSpace(raw))]
+	if !ok {
+		return fmt.Errorf("invalid content_type %q: use long/longform/video/long-form, short/shorts/shortform/short-form, or both", raw)
+	}
+
+	*v = normalized
+	return nil
+}
+
 // GetType returns the value or the default if nil
 func (v *VideoType) GetType() VideoType {
 	if v == nil {
 		return DefaultType
+	}
+
+	raw := strings.ToLower(strings.TrimSpace(string(*v)))
+	if raw == "" {
+		return DefaultType
+	}
+	if normalized, ok := videoTypeAliases[raw]; ok {
+		return normalized
 	}
 	return *v
 }
