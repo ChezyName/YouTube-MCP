@@ -18,6 +18,11 @@ func SearchVideos(query string, limit int64, detailed bool, selfChannel bool) ([
 	ctx := context.Background()
 	dataSvc, _ := youtube.NewService(ctx, option.WithHTTPClient(client))
 
+	apiLimit := limit
+	if apiLimit == 1 {
+		apiLimit = 2
+	}
+
 	var call *youtube.SearchListCall
 	if selfChannel {
 		chanCall, err := dataSvc.Channels.List([]string{"id"}).
@@ -35,19 +40,23 @@ func SearchVideos(query string, limit int64, detailed bool, selfChannel bool) ([
 			ChannelId(actualChannelID).
 			Q(query).
 			Type("video").
-			MaxResults(limit).
+			MaxResults(apiLimit).
 			SafeSearch("none")
 	} else {
 		call = dataSvc.Search.List([]string{"snippet"}).
 			Q(query).
 			Type("video").
-			MaxResults(limit).
+			MaxResults(apiLimit).
 			SafeSearch("none")
 	}
 
 	res, err := call.Do()
 	if err != nil {
 		return nil, nil, err
+	}
+
+	if limit == 1 && len(res.Items) > 1 {
+		res.Items = res.Items[:1]
 	}
 
 	var videoIDs []string

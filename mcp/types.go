@@ -20,7 +20,7 @@ type TopVideosParams struct {
 	Range         *youtube.Range     `json:"range,omitempty" jsonschema:"Optional: Date range in 'YYYY-MM-DD/YYYY-MM-DD' format, 'lifetime', or number of days (e.g. '28'). Defaults to lifetime."`
 	Limit         *int               `json:"limit,omitempty" jsonschema:"The max number of videos to return"`
 	VideoDetails  bool               `json:"details" jsonschema:"Boolean which dictates grabbing the video details"`
-	VideoType     *youtube.VideoType `json:"content_type,omitempty" jsonschema:"The type of content, 'short', 'long', or 'both' to filter through, defaults to both"`
+	VideoType     *youtube.VideoType `json:"content_type,omitempty" jsonschema:"The type of content: 'long'/'longform'/'video'/'long-form', 'short'/'shorts'/'shortform'/'short-form', or 'both'/'all', defaults to both"`
 	ChannelHandle string             `json:"channel_handle,omitempty" jsonschema:"Optional: Channel Handle, for example '@user', defaults to self / user defined in config"`
 }
 
@@ -43,7 +43,7 @@ type VideoAnalyticsParams struct {
 }
 
 type ListVideoParams struct {
-	VideoType *youtube.VideoType `json:"content_type,omitempty" jsonschema:"The type of content, 'short', 'long', or 'both' to filter through, defaults to both"`
+	VideoType *youtube.VideoType `json:"content_type,omitempty" jsonschema:"The type of content: 'long'/'longform'/'video'/'long-form', 'short'/'shorts'/'shortform'/'short-form', or 'both'/'all', defaults to both"`
 }
 
 type VideoSearchParams struct {
@@ -108,7 +108,7 @@ type SetGoalInput struct {
 	Year        string `json:"year" jsonschema:"a selected year spanning from 1900 to 2099, Any year outside of this is rejected"`
 	GoalKey     string `json:"goal_key" jsonschema:"The key or ID of the goal, 'subscribers' for subscriber goal, 'views' for view goal (both of these are internal goals)"`
 	GoalValue   string `json:"goal_value,omitempty" jsonschema:"The value of the goal (subscriber and views should be integers, custom goals uses this field as a description, requirement, and/or other relevent data for the goal)"`
-	GoalReached bool   `json:"goal_reached,omitempty" jsonschema:"Weather or not the goal was reached"`
+	GoalReached *bool  `json:"goal_reached,omitempty" jsonschema:"Whether or not the goal was reached"`
 }
 
 type GetVideoPlanInput struct {

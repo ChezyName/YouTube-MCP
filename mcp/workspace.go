@@ -34,9 +34,11 @@ func SetGoal(ctx context.Context, req *mcp.CallToolRequest, input SetGoalInput) 
 		return nil, goal, fmt.Errorf("goal_key cannot be empty")
 	}
 
-	if input.GoalValue == "" && !input.GoalReached {
+	if input.GoalValue == "" && input.GoalReached == nil {
 		return nil, goal, fmt.Errorf("goal_value and goal_reached cannot both be empty")
 	}
+
+	reached := input.GoalReached != nil && *input.GoalReached
 
 	switch strings.ToLower(key) {
 	case "subscribers", "views":
@@ -54,9 +56,9 @@ func SetGoal(ctx context.Context, req *mcp.CallToolRequest, input SetGoalInput) 
 		}
 
 		if strings.EqualFold(key, "subscribers") {
-			goal.SubscriberGoal.GoalReached = input.GoalReached
+			goal.SubscriberGoal.GoalReached = reached
 		} else {
-			goal.ViewsGoal.GoalReached = input.GoalReached
+			goal.ViewsGoal.GoalReached = reached
 		}
 
 	default:
@@ -68,7 +70,7 @@ func SetGoal(ctx context.Context, req *mcp.CallToolRequest, input SetGoalInput) 
 		if input.GoalValue != "" {
 			custom.GoalDescription = input.GoalValue
 		}
-		custom.GoalReached = input.GoalReached
+		custom.GoalReached = reached
 		goal.CustomGoals[key] = custom
 	}
 
