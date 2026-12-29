@@ -21,6 +21,7 @@ type Config struct {
 var cfg *Config
 var ConfigFile = "config.json"
 var CompetitorsFile = "competitors.json"
+var TempFolder = "/temp" //used for reach data, ect... (data that shouldnt be saved / marked for delete)
 
 func GetConfigDir() (string, error) {
 	appData, err := os.UserConfigDir()
@@ -34,6 +35,20 @@ func GetConfigDir() (string, error) {
 	}
 
 	return configDir, nil
+}
+
+func GetTempDir() (string, error) {
+	dir, err := GetConfigDir()
+	if err != nil {
+		return "", err
+	}
+
+	workspaceDir := filepath.Join(dir, TempFolder)
+	if _, err := os.Stat(workspaceDir); os.IsNotExist(err) {
+		os.MkdirAll(workspaceDir, 0755)
+	}
+
+	return workspaceDir, nil
 }
 
 // Load from %appdata%/YouTube-MCP/config.json

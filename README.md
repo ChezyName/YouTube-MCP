@@ -19,7 +19,7 @@
 
 
 ## About
-YouTube MCP is a small program designed to be used by desktop AI clients such as [Gemini CLI](https://geminicli.com/) or [Claude Desktop](https://claude.com/download) to allow AI agents to **READ ONLY** the stats of your YouTube Channel including analytics - such as AVD, AVP, Views, Subscribers, and more.
+YouTube MCP is a small program designed to be used by desktop AI clients such as [OpenCode](https://opencode.ai/) to allow AI agents to **READ ONLY** the stats of your YouTube Channel including analytics - such as AVD, AVP, Views, Subscribers, and more.
 
 > This program does not write to your channel, <br/>
 > does not touch, read, write monetization data. <br/>
@@ -32,26 +32,27 @@ YouTube MCP is a small program designed to be used by desktop AI clients such as
 1. Create a new application on [Google Developer Console](https://console.cloud.google.com/)
 2. Enable the [YouTube Data API](https://console.cloud.google.com/marketplace/product/google/youtube.googleapis.com)
 3. Enable the [YouTube Analytics API](https://console.cloud.google.com/apis/library/youtubeanalytics.googleapis.com)
-4. Create an [OAuth Screen](https://console.cloud.google.com/auth/overview)
+4. Enable the [YouTube Reporting API](https://console.cloud.google.com/apis/library/youtubereporting.googleapis.com) for thumbnail impressions and CTR
+5. Create an [OAuth Screen](https://console.cloud.google.com/auth/overview)
    1. **App Information:** N/A
    2. **Audience:** External
    3. **Contact Information:** N/A
    4. **Finish:** Accept the agreement
-5. Create an [OAuth Client](https://console.cloud.google.com/auth/clients)
+6. Create an [OAuth Client](https://console.cloud.google.com/auth/clients)
    1. **Application Type:** Web Application
    2. **Name:** Whatever you want, ie: "YouTube MCP"
    3. **Authorized Redirect URIs:** `http://localhost:9999/callback`
-6. Add Yourself as [Test User](https://console.cloud.google.com/auth/audience)
-7. [Publish your app](https://console.cloud.google.com/auth/audience) as to not have your Token-Refresh not reset after 7 days
+7. Add Yourself as [Test User](https://console.cloud.google.com/auth/audience)
+8. [Publish your app](https://console.cloud.google.com/auth/audience) as to not have your Token-Refresh not reset after 7 days
    1. Set it as Production
 > **Note:** You should save the ClientID and the ClientSecret someplace secret, You can always create a new secret
 
-1. Create [YouTube API Key](https://console.cloud.google.com/apis/credentials)
+9. Create [YouTube API Key](https://console.cloud.google.com/apis/credentials)
    1. **Name:** Whatever you want
    2. **API Restrictions:** YouTube Data API v3, YouTube Analytics API
    3. Create and save API Key
-2. Run the installer script, it will ask you to write the Client ID, Client Secret, and YouTube API Key.
-3. 
+10. Run the installer script, it will ask you to write the Client ID, Client Secret, and YouTube API Key. *(or install manually)*
+
 ### Installer
 > This is the recommended option; You can still download without it but requires more work with the token-grabber and the YouTube MCP executables.
 
@@ -77,13 +78,15 @@ Its located in
 
 Create a new folder for the YouTubeMCP in `HomeDirectory/YouTube-MCP/`,
 Then create a file `config.json` which would have this schema:
-``` json
+``` jsonc
 {
   "YOUTUBE_API": "YOUTUBE_API_KEY",
   "YOUTUBE_REFRESH_TOKEN": "REFRESH FROM TOKEN-GRABBER OR INSTALLER",
   "ChannelHandle": "YOUTUBE HANDLE WITHOUT '@'",
   "YOUTUBE_CLIENT_ID": "CLIENT ID FROM GOOGLE DEVELOPER CONSOLE",
-  "YOUTUBE_CLIENT_SECRET": "CLIENT SECRET FROM GOOGLE DEVELOPER CONSOLE"
+  "YOUTUBE_CLIENT_SECRET": "CLIENT SECRET FROM GOOGLE DEVELOPER CONSOLE",
+  "ALLOW_COMPETITORS": true,  // If you want to allow the MCP to edit your list of competitors / inspiration
+  "ALLOW_WORKSPACE": true     // If you want to allow the MCP to create/edit files for plans and goals
 }
 ```
 
@@ -95,8 +98,7 @@ Each AI app is different but the main way to connect the MCP is just a path to t
 
 > Mac & Linux users: Run the installer script — it will configure the correct path for your system automatically.
 
-**Claude Desktop @ Windows, <br/>
-Gemini CLI @ Windows**
+** [OpenCode](https://opencode.ai/) example**
 ``` json
   "mcpServers": {
     "YouTube": {
@@ -128,6 +130,8 @@ There will always be some prompts the AI cannot fulfil, but for what this tool i
 > "lifetime" (all time), or "YYYY-MM-DD/YYYY-MM-DD" for custom ranges. <br/>
 > Applies to get_top_videos, get_channel_analytics, and get_video_analytics.
 
+> **Thumbnail Impressions and CTR:** `get_channel_analytics` and `get_video_analytics` include an `impressions` section from the YouTube Reporting API reach report. Reporting is asynchronous and daily; the first report can take 24-48 hours after the job is created. CTR is returned as a 0-1 fraction and as a 0-100 percentage. Check the section's `status` (`pending`, `ok`, `partial`, or `unavailable`) and `message` for availability details. Enable the YouTube Reporting API in your Google Cloud project before using these fields.
+
 > **Competitors:** Requires `ALLOW_COMPETITORS` enabled in config. <br/>
 > **Workspace:** Requires `ALLOW_WORKSPACE` enabled in config. <br/>
 
@@ -143,8 +147,8 @@ There will always be some prompts the AI cannot fulfil, but for what this tool i
 | `search_video` | 🌐 Public  | Searches for videos given a query (supports basic or detailed view). | Array of Basic or Detailed Video Data |
 | `channel_by_id` | 🌐 Public | Gets public information for a channel given the channels handle IE: `@MrBeast`. | Name, Handle, Banner, Icon, Description |
 | `my_channel` | 🌐 Public | Gets public information for a user's (self) channel. | Name, Handle, Banner, Icon, Description |
-| `get_channel_analytics`| 🔒 Private | Gets channel analytics for a date range (defaults to 30 days). | Views, Engaged views, Watch time, AVD, Engagement, Cards, Playlists, Subscriber growth, Demographics, Traffic sources, Playback locations, Content types, Daily breakdown |
-| `get_video_analytics`  | 🔒 Private | Gets video-specific analytics for a date range (defaults to last 30 days). | Views, Engaged views, Watch time, AVD, Engagement, Cards, Playlists, Subscriber growth, Demographics, Traffic sources, Playback locations, Content types, Geography, Devices, Daily breakdown, Retention Graph, Drop points |
+| `get_channel_analytics`| 🔒 Private | Gets channel analytics for a date range (defaults to 30 days). | Views, Engaged views, Watch time, AVD, Engagement, Thumbnail impressions and CTR, Cards, Playlists, Subscriber growth, Demographics, Traffic sources, Playback locations, Content types, Daily breakdown |
+| `get_video_analytics`  | 🔒 Private | Gets video-specific analytics for a date range (defaults to last 30 days). | Views, Engaged views, Watch time, AVD, Engagement, Thumbnail impressions and CTR, Cards, Playlists, Subscriber growth, Demographics, Traffic sources, Playback locations, Content types, Geography, Devices, Daily breakdown, Retention Graph, Drop points |
 | `competitors_list` | Competitor | Lists the saved competitor channels. | Competitor names and tags |
 | `add_competitor` | Competitor | Adds a competitor channel by handle, with optional tags. | None on success |
 | `remove_competitor` | Competitor | Removes a saved competitor channel by handle. | None on success |

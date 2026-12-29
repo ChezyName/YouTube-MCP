@@ -76,8 +76,8 @@ func AddTools(server *mcp.Server, ver string) {
 		Title: "My Channel Analytics Data",
 		Description: `[PRIVATE API] Get the users channel Analytics given a start_date and end_date (or range in days), defaults to lifetime
 		Returns views, engaged views, watch time, AVD, AVP, premium views, engagement (likes, comments, shares, subscribers gained/lost),
-		cards, playlist adds, subscriber growth, top videos, traffic sources, playback locations, subscribed status,
-		content types, geography, devices, age groups, gender, and daily breakdown`,
+		thumbnail impressions and CTR (from the YouTube Reporting API reach report), cards, playlist adds, subscriber growth, top videos,
+		traffic sources, playback locations, subscribed status, content types, geography, devices, age groups, gender, and daily breakdown`,
 		InputSchema: SchemaFromStruct(ChannelAnalyticsParams{}),
 	}, GetChannelAnalytics)
 
@@ -86,8 +86,9 @@ func AddTools(server *mcp.Server, ver string) {
 		Title: "Video Analytics Data",
 		Description: `[PRIVATE API] Get the users Video Analytics given a video_id, start_date and end_date (or range in days), defaults to last 90 days,
 		Returns views, engaged views, watch time, AVD, AVP, premium views, likes, dislikes, comments, shares, subscribers gained/lost,
-		cards, playlist adds, subscriber growth, traffic sources, playback locations, subscribed status, content types,
-		retention graph, drop points, geography, devices, age groups, gender, and daily breakdown`,
+		thumbnail impressions and CTR (from the YouTube Reporting API reach report), cards, playlist adds, subscriber growth,
+		traffic sources, playback locations, subscribed status, content types, retention graph, drop points, geography,
+		devices, age groups, gender, and daily breakdown`,
 		InputSchema: SchemaFromStruct(VideoAnalyticsParams{}),
 	}, GetVideoAnalytics)
 
@@ -194,6 +195,7 @@ func ProgramCheck(ctx context.Context, req *mcp.CallToolRequest, input interface
 	return nil, MCPCheckResult{
 		IsAuthenticatedAnalytics: youtube.AuthCheck(),
 		IsAuthenticatedData:      youtube.APICheck(),
+		IsAuthenticatedReporting: youtube.ReportingCheck(),
 		ChannelHandle:            config.GetConfig().ChannelHandle,
 		CompetitorsEnabled:       config.GetConfig().Competitors,
 		WorkspaceEnabled:         config.GetConfig().Workspace,

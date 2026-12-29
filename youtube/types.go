@@ -20,10 +20,10 @@ const (
 
 var videoTypeAliases = map[string]VideoType{
 	// longform
-	"long":     Longform,
-	"longform": Longform,
+	"long":      Longform,
+	"longform":  Longform,
 	"long-form": Longform,
-	"video":    Longform,
+	"video":     Longform,
 
 	// shortform
 	"short":      Short,
@@ -138,6 +138,17 @@ type CardStats struct {
 	TeaserClickRate   float64 `json:"teaser_click_rate" jsonschema:"Card teaser click-through rate"`
 }
 
+type ImpressionStats struct {
+	Impressions  float64 `json:"impressions" jsonschema:"Number of video thumbnail impressions in the date range from the YouTube Reporting API reach report"`
+	CTR          float64 `json:"click_through_rate" jsonschema:"Thumbnail impression click-through rate as a fraction from 0 to 1, weighted by impressions"`
+	CTRPercent   float64 `json:"click_through_rate_percent" jsonschema:"Thumbnail impression click-through rate as a percentage from 0 to 100"`
+	DaysWithData int     `json:"days_with_data" jsonschema:"Number of days in the range with reach data"`
+	FirstDate    string  `json:"first_date,omitempty" jsonschema:"First date with reach data in the range"`
+	LastDate     string  `json:"last_date,omitempty" jsonschema:"Last date with reach data in the range"`
+	Status       string  `json:"status" jsonschema:"Reach data status: pending, ok, partial, or unavailable"`
+	Message      string  `json:"message,omitempty" jsonschema:"Additional details about reach data availability"`
+}
+
 type PlaylistStats struct {
 	Added   float64 `json:"added_to_playlists" jsonschema:"Number of times the video was added to playlists"`
 	Removed float64 `json:"removed_from_playlists" jsonschema:"Number of times the video was removed from playlists"`
@@ -153,6 +164,7 @@ type AnalyticsResponse struct {
 	DateRange         DateRange       `json:"date_range" jsonschema:"Base stats such as views, watch time, AVD and AVP"`
 	Overview          OverviewStats   `json:"overview" jsonschema:"Base stats such as views, watch time, AVD and AVP"`
 	Engagement        EngagementStats `json:"engagement" jsonschema:"Engagement stats for the video"`
+	Impressions       ImpressionStats `json:"impressions" jsonschema:"Thumbnail impressions and click-through rate from the YouTube Reporting API"`
 	Cards             CardStats       `json:"cards" jsonschema:"Card and card teaser performance"`
 	Playlists         PlaylistStats   `json:"playlists" jsonschema:"Playlist add/remove stats"`
 	SubscriberGrowth  []RowData       `json:"subscriber_growth" jsonschema:"Daily subscriber gained/lost for this video"`
@@ -189,6 +201,7 @@ type ChannelAnalyticsResponse struct {
 	DateRange         DateRange       `json:"date_range" jsonschema:"Date range for the channel data"`
 	Overview          OverviewStats   `json:"overview" jsonschema:"Base stats such as views, watch time, AVD and AVP"`
 	Engagement        EngagementStats `json:"engagement" jsonschema:"Channel engagement stats"`
+	Impressions       ImpressionStats `json:"impressions" jsonschema:"Channel thumbnail impressions and click-through rate from the YouTube Reporting API"`
 	Cards             CardStats       `json:"cards" jsonschema:"Card and card teaser performance"`
 	Playlists         PlaylistStats   `json:"playlists" jsonschema:"Playlist add/remove stats"`
 	SubscriberGrowth  []RowData       `json:"subscriber_growth" jsonschema:"Graph of Subscriber growth"`
@@ -219,4 +232,26 @@ type CommentsResponse struct {
 	Total    int       `json:"total" jsonschema:"The total number of comments retrieved"`
 	Limit    int       `json:"limit" jsonschema:"The given limit"`
 	Comments []Comment `json:"comments" jsonschema:"The comments in the video"`
+}
+
+type reachRow struct {
+	Date        string  `json:"date"`
+	ChannelID   string  `json:"channel_id,omitempty"`
+	VideoID     string  `json:"video_id"`
+	Impressions float64 `json:"impressions"`
+	CTR         float64 `json:"ctr"`
+}
+
+type cachedReachReport struct {
+	ID         string     `json:"id"`
+	JobID      string     `json:"job_id"`
+	CreateTime string     `json:"create_time,omitempty"`
+	StartTime  string     `json:"start_time,omitempty"`
+	EndTime    string     `json:"end_time,omitempty"`
+	Rows       []reachRow `json:"rows"`
+}
+
+type reachCache struct {
+	Version int                          `json:"version"`
+	Reports map[string]cachedReachReport `json:"reports"`
 }

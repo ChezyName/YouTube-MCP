@@ -234,6 +234,8 @@ func GetChannelAnalytics(startDate string, endDate string) (ChannelAnalyticsResp
 		}
 	}
 
+	analytics.Impressions = getThumbnailReach("", startDate, endDate)
+
 	// Cards and card teasers
 	if res, err := fetchChannelMetrics(
 		"cardImpressions,cardClicks,cardClickRate,cardTeaserImpressions,cardTeaserClicks,cardTeaserClickRate", ""); err == nil && len(res.Rows) > 0 {

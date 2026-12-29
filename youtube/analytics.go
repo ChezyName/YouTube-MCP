@@ -142,6 +142,14 @@ func GetAnalyticsForVideo(videoID string, startDate string, endDate string) (Ana
 		}
 	})
 
+	// Thumbnail impressions and CTR via the Reporting API reach report
+	runTask(func() {
+		stats := getThumbnailReach(videoID, startDate, endDate)
+		analyticsMutex.Lock()
+		analytics.Impressions = stats
+		analyticsMutex.Unlock()
+	})
+
 	// Cards and card teasers
 	runTask(func() {
 		if res, err := fetchMetrics(svc, videoID, startDate, endDate,
