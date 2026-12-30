@@ -117,9 +117,10 @@ func AddTools(server *mcp.Server, ver string) {
 
 	//Auth Check / Test Tools
 	mcp.AddTool(server, &mcp.Tool{
-		Name:        "mcp_check",
-		Title:       "MCP Validation Check",
-		Description: "Checks if the Program is running correctly. Verified YouTube Data API, Analytics API, Competitors, and ChannelHandle are all valid",
+		Name:  "mcp_check",
+		Title: "MCP Validation Check",
+		Description: `Checks if the Program is running correctly. Verifies YouTube Data API, Analytics API, Reporting API, Competitors, Workspace, and ChannelHandle are all valid.
+		It also gives the state of the Reporting API and the state of the current repport being fetched`,
 		InputSchema: SchemaFromStruct(NoInput{}),
 	}, ProgramCheck)
 
@@ -196,6 +197,7 @@ func ProgramCheck(ctx context.Context, req *mcp.CallToolRequest, input interface
 		IsAuthenticatedAnalytics: youtube.AuthCheck(),
 		IsAuthenticatedData:      youtube.APICheck(),
 		IsAuthenticatedReporting: youtube.ReportingCheck(),
+		ReportingStatus:          youtube.GetReportingStatus(),
 		ChannelHandle:            config.GetConfig().ChannelHandle,
 		CompetitorsEnabled:       config.GetConfig().Competitors,
 		WorkspaceEnabled:         config.GetConfig().Workspace,

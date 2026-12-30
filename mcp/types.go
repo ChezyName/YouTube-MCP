@@ -78,13 +78,14 @@ type TopVideos struct {
 }
 
 type MCPCheckResult struct {
-	IsAuthenticatedAnalytics bool   `json:"authenticated_analytics" jsonschema:"If the Private Analytics Data is Authenticated"`
-	IsAuthenticatedData      bool   `json:"authenticated_data" jsonschema:"If the Public Data API v3 is Authenticated"`
-	IsAuthenticatedReporting bool   `json:"authenticated_reporting" jsonschema:"If the Reporting API v3 is Authenticated"`
-	ChannelHandle            string `json:"channel_handle" jsonschema:"If this is empty, user must setup channel handle in config.json"`
-	CompetitorsEnabled       bool   `json:"competitors_enabled" jsonschema:"Weather or not the user has competitors enabled, if disabled and user wants to enable it, must edit config.json and restart MCP server"`
-	WorkspaceEnabled         bool   `json:"workspace_enabled" jsonschema:"Weather or not the user has workspace enabled, if disabled and user wants to enable it, must edit config.json and restart MCP server"`
-	Version                  string `json:"mcp_version" jsonschema:"The current version of the MCP"`
+	IsAuthenticatedAnalytics bool                    `json:"authenticated_analytics" jsonschema:"If the Private Analytics Data is Authenticated"`
+	IsAuthenticatedData      bool                    `json:"authenticated_data" jsonschema:"If the Public Data API v3 is Authenticated"`
+	IsAuthenticatedReporting bool                    `json:"authenticated_reporting" jsonschema:"If the Reporting API v3 is Authenticated"`
+	ReportingStatus          youtube.ReportingStatus `json:"reporting_status" jsonschema:"The reach report refresh state for the Reporting API"`
+	ChannelHandle            string                  `json:"channel_handle" jsonschema:"If this is empty, user must setup channel handle in config.json"`
+	CompetitorsEnabled       bool                    `json:"competitors_enabled" jsonschema:"Weather or not the user has competitors enabled, if disabled and user wants to enable it, must edit config.json and restart MCP server"`
+	WorkspaceEnabled         bool                    `json:"workspace_enabled" jsonschema:"Weather or not the user has workspace enabled, if disabled and user wants to enable it, must edit config.json and restart MCP server"`
+	Version                  string                  `json:"mcp_version" jsonschema:"The current version of the MCP"`
 }
 
 type GetCompetitorsListOutput struct {

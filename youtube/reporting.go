@@ -25,12 +25,16 @@ import (
 )
 
 const (
-	reachReportTypeID   = "channel_reach_basic_a1"
-	reachJobName        = "YouTube-MCP reach basic"
-	reachFileName       = "youtube_reach_reports.json"
-	reachCacheVersion   = 1
-	reachPendingMessage = "No thumbnail reach reports are available yet. YouTube generates these reports daily; the first report can take 24-48 hours to appear."
-	reachNewJobMessage  = "Created a YouTube Reporting API job for thumbnail reach data. YouTube generates these reports daily; the first report can take 24-48 hours to appear."
+	reachReportTypeID        = "channel_reach_basic_a1"
+	reachJobName             = "YouTube-MCP reach basic"
+	reachFileName            = "youtube_reach_reports.json"
+	reachTimeFileName        = "youtube_reach_report_time.json"
+	reachCacheVersion        = 1
+	reachJobPendingCheckTime = "15m" // when the data does NOT exist and to check YouTube Reporting API
+	reachJobRefreshTime      = "12h" // when the data does exist and to refresh from the YouTube Reporting API (re-download)
+	reachJobErrorCheckTime   = "1h"  // when the data exists and a refresh fails
+	reachPendingMessage      = "No thumbnail reach reports are available yet. YouTube generates these reports daily; the first report can take 24-48 hours to appear."
+	reachNewJobMessage       = "Created a YouTube Reporting API job for thumbnail reach data. YouTube generates these reports daily; the first report can take 24-48 hours to appear."
 )
 
 var reachCacheMu sync.Mutex
@@ -41,6 +45,48 @@ func getReachFile() (string, error) {
 		return "", err
 	}
 	return filepath.Join(dir, reachFileName), nil
+}
+
+func getReachTimeFile() (string, error) {
+	dir, err := config.GetTempDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, reachTimeFileName), nil
+}
+
+func GetReportingStatus() ReportingStatus {
+	state, err := loadReachRefreshState()
+	if err != nil {
+		return ReportingStatus{
+			Status:    "error",
+			LastError: "Could not read the reach refresh schedule: " + shortReachError(err),
+		}
+	}
+
+	status := ReportingStatus{
+		Status:      "not_checked",
+		HasReports:  state.HasReports,
+		LastChecked: formatReachTime(state.LastChecked),
+		LastSuccess: formatReachTime(state.LastSuccess),
+		NextCheck:   formatReachTime(state.NextCheck),
+		LastError:   state.LastError,
+	}
+	if state.LastError != "" {
+		status.Status = "error"
+	} else if state.HasReports {
+		status.Status = "ready"
+	} else if !state.LastChecked.IsZero() {
+		status.Status = "pending"
+	}
+	return status
+}
+
+func formatReachTime(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.Format(time.RFC3339)
 }
 
 func ReportingCheck() bool {
@@ -69,7 +115,7 @@ func RefreshReachCache(ctx context.Context) error {
 	reachCacheMu.Lock()
 	defer reachCacheMu.Unlock()
 
-	_, _, warnings, err := refreshReachCache(ctx)
+	_, _, warnings, err, _ := refreshReachCacheRecorded(ctx)
 	if err != nil {
 		return err
 	}
@@ -86,9 +132,12 @@ func getThumbnailReach(videoID, startDate, endDate string) ImpressionStats {
 }
 
 func fetchThumbnailReach(ctx context.Context, videoID, startDate, endDate string) ImpressionStats {
-	cache, createdJob, warnings, err := refreshReachCache(ctx)
+	if cache, warnings, ready := reachCacheReady(); ready {
+		return buildReachStats(cache, warnings, false, videoID, startDate, endDate)
+	}
 
-	failed := func(err error) ImpressionStats {
+	cache, createdJob, warnings, err, _ := refreshReachCacheRecorded(ctx)
+	if err != nil {
 		stats := aggregateReach(cache.Reports, startDate, endDate, videoID)
 		if stats.DaysWithData > 0 {
 			stats.Status = "partial"
@@ -103,10 +152,10 @@ func fetchThumbnailReach(ctx context.Context, videoID, startDate, endDate string
 		return stats
 	}
 
-	if err != nil {
-		return failed(err)
-	}
+	return buildReachStats(cache, warnings, createdJob, videoID, startDate, endDate)
+}
 
+func buildReachStats(cache reachCache, warnings []string, createdJob bool, videoID, startDate, endDate string) ImpressionStats {
 	stats := aggregateReach(cache.Reports, startDate, endDate, videoID)
 	if createdJob && stats.DaysWithData == 0 {
 		stats.Status = "pending"
@@ -142,6 +191,123 @@ func fetchThumbnailReach(ctx context.Context, videoID, startDate, endDate string
 	stats.Status = "ok"
 	stats.Message = "No thumbnail reach data matched this range. Recent dates may not be reported yet, or the selected content had no thumbnail impressions."
 	return stats
+}
+
+func reachCacheReady() (reachCache, []string, bool) {
+	cache, cacheErr := loadReachCache()
+	if cacheErr != nil {
+		return cache, nil, false
+	}
+
+	state, stateErr := loadReachRefreshState()
+	if stateErr != nil || state.NextCheck.IsZero() || !time.Now().Before(state.NextCheck) {
+		return cache, nil, false
+	}
+	if state.HasReports && len(cache.Reports) == 0 {
+		return cache, nil, false
+	}
+
+	warnings := []string{}
+	if state.LastError != "" {
+		warnings = append(warnings, "The last YouTube reach refresh failed: "+state.LastError)
+	}
+	return cache, warnings, true
+}
+
+func reachNextDelay(hasReports, failed bool) time.Duration {
+	raw := reachJobPendingCheckTime
+	if hasReports {
+		if failed {
+			raw = reachJobErrorCheckTime
+		} else {
+			raw = reachJobRefreshTime
+		}
+	}
+
+	delay, err := time.ParseDuration(raw)
+	if err != nil || delay <= 0 {
+		return 15 * time.Minute
+	}
+	return delay
+}
+
+func reachScheduleDelay() time.Duration {
+	state, err := loadReachRefreshState()
+	if err != nil || state.NextCheck.IsZero() {
+		return 0
+	}
+	delay := time.Until(state.NextCheck)
+	if delay < 0 {
+		return 0
+	}
+	return delay
+}
+
+func refreshReachCacheRecorded(ctx context.Context) (reachCache, bool, []string, error, time.Duration) {
+	cache, createdJob, warnings, err := refreshReachCache(ctx)
+	hasReports := len(cache.Reports) > 0
+	failed := err != nil || len(warnings) > 0
+	delay, stateErr := recordReachRefresh(time.Now(), hasReports, failed, warnings, err)
+	if stateErr != nil {
+		warnings = append(warnings, "Could not save the reach refresh schedule: "+shortReachError(stateErr))
+		delay = reachNextDelay(hasReports, true)
+	}
+	return cache, createdJob, warnings, err, delay
+}
+
+func recordReachRefresh(now time.Time, hasReports, failed bool, warnings []string, refreshErr error) (time.Duration, error) {
+	state, _ := loadReachRefreshState()
+	state.LastChecked = now
+	if failed {
+		if refreshErr != nil {
+			state.LastError = shortReachError(refreshErr)
+		} else {
+			state.LastError = strings.Join(warnings, " ")
+		}
+	} else {
+		state.LastSuccess = now
+		state.LastError = ""
+	}
+	state.HasReports = hasReports
+	delay := reachNextDelay(hasReports, failed)
+	state.NextCheck = now.Add(delay)
+
+	if err := saveReachRefreshState(state); err != nil {
+		return delay, err
+	}
+	return delay, nil
+}
+
+func reachRefreshOnSchedule(ctx context.Context) time.Duration {
+	reachCacheMu.Lock()
+	defer reachCacheMu.Unlock()
+
+	if _, _, ready := reachCacheReady(); ready {
+		return reachScheduleDelay()
+	}
+
+	_, _, warnings, err, delay := refreshReachCacheRecorded(ctx)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "[REACH ERROR] %v\n", err)
+	} else if len(warnings) > 0 {
+		fmt.Fprintf(os.Stderr, "[REACH WARNING] %s\n", strings.Join(warnings, " "))
+	}
+	if delay <= 0 {
+		return reachNextDelay(false, true)
+	}
+	return delay
+}
+
+func RunReachScheduler(ctx context.Context) {
+	for {
+		timer := time.NewTimer(reachRefreshOnSchedule(ctx))
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return
+		case <-timer.C:
+		}
+	}
 }
 
 func refreshReachCache(ctx context.Context) (reachCache, bool, []string, error) {
@@ -279,6 +445,53 @@ func saveReachCache(cache reachCache) error {
 
 	encoder := json.NewEncoder(tmp)
 	if err := encoder.Encode(cache); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmpName, path)
+}
+
+func loadReachRefreshState() (reachRefreshState, error) {
+	state := reachRefreshState{}
+	path, err := getReachTimeFile()
+	if err != nil {
+		return state, err
+	}
+
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return state, nil
+	}
+	if err != nil {
+		return state, err
+	}
+	if len(bytes.TrimSpace(data)) == 0 {
+		return state, nil
+	}
+	if err := json.Unmarshal(data, &state); err != nil {
+		return reachRefreshState{}, err
+	}
+	return state, nil
+}
+
+func saveReachRefreshState(state reachRefreshState) error {
+	path, err := getReachTimeFile()
+	if err != nil {
+		return err
+	}
+
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".reach-time-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName)
+
+	encoder := json.NewEncoder(tmp)
+	if err := encoder.Encode(state); err != nil {
 		tmp.Close()
 		return err
 	}

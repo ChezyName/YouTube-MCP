@@ -45,9 +45,7 @@ func main() {
 	go func() {
 		now := time.Now()
 		log.Printf("Running first YouTube Reach Report at %s (%s)", now.Format("15:04:05"), now.Format("3:04pm"))
-		if err := youtube.RefreshReachCache(context.Background()); err != nil {
-			log.Printf("YouTube reach report refresh failed: %v", err)
-		}
+		youtube.RunReachScheduler(context.Background())
 	}()
 
 	// Run the server over stdin/stdout, until the client disconnects.

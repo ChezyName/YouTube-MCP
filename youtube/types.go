@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 )
 
 type VideoType string
@@ -254,4 +255,21 @@ type cachedReachReport struct {
 type reachCache struct {
 	Version int                          `json:"version"`
 	Reports map[string]cachedReachReport `json:"reports"`
+}
+
+type reachRefreshState struct {
+	LastChecked time.Time `json:"last_checked"`
+	LastSuccess time.Time `json:"last_success"`
+	NextCheck   time.Time `json:"next_check"`
+	HasReports  bool      `json:"has_reports"`
+	LastError   string    `json:"last_error,omitempty"`
+}
+
+type ReportingStatus struct {
+	Status      string `json:"status" jsonschema:"Reach report status: not_checked, pending, ready, or error"`
+	HasReports  bool   `json:"has_reports" jsonschema:"Whether reach reports have been downloaded"`
+	LastChecked string `json:"last_checked,omitempty" jsonschema:"Last Reporting API check in RFC3339 format"`
+	LastSuccess string `json:"last_success,omitempty" jsonschema:"Last successful Reporting API check in RFC3339 format"`
+	NextCheck   string `json:"next_check,omitempty" jsonschema:"Next scheduled Reporting API check in RFC3339 format"`
+	LastError   string `json:"last_error,omitempty" jsonschema:"Last Reporting API refresh error, if any"`
 }
