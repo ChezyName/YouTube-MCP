@@ -156,5 +156,5 @@ There will always be some prompts the AI cannot fulfil, but for what this tool i
 
 ---
 <p align="center">
-© 2026 ChezyName
+© 2026 - 2027 ChezyName
 </p>
